@@ -25,7 +25,7 @@ class SenhaTemporariaPaciente extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Sua nova senha temporária · Projeto PAP',
+            subject: 'Sua senha de acesso ao Portal · Projeto PAP',
         );
     }
 

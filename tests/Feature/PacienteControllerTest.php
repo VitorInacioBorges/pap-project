@@ -1,8 +1,10 @@
 <?php
 
+use App\Mail\SenhaTemporariaPaciente;
 use App\Models\Paciente;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
@@ -68,7 +70,7 @@ it('retorna erros de validacao para os campos obrigatorios', function () {
 
     $this->postJson('/api/pacientes', [])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['email', 'senha', 'cpf']);
+        ->assertJsonValidationErrors(['email', 'cpf']);
 });
 
 it('lista e consulta pacientes com seus dados pessoais', function () {
@@ -131,3 +133,37 @@ it('atualiza e exclui logicamente um paciente', function () {
 
     $this->assertSoftDeleted('pacientes', ['id_paciente' => $paciente->getKey()]);
 });
+
+it('cadastra paciente sem senha manual e envia senha temporaria aleatoria por email', function () {
+    Mail::fake();
+    entrarComo('secretario');
+
+    $resposta = $this->postJson('/api/pacientes', [
+        'email' => 'paciente.auto@example.com',
+        'cpf' => '123.456.789-09',
+        'dados_pessoais' => [
+            'nome' => 'Paciente Sem Senha Manual',
+            'data_nascimento' => '1992-04-15',
+        ],
+    ])->assertCreated();
+
+    $paciente = Paciente::where('email', 'paciente.auto@example.com')->firstOrFail();
+    expect($paciente->senha)->not->toBeEmpty();
+    expect($paciente->first_login)->toBeTrue();
+
+    Mail::assertQueued(SenhaTemporariaPaciente::class, function ($mail) {
+        return $mail->hasTo('paciente.auto@example.com') && ! empty($mail->senhaTemporaria);
+    });
+});
+
+it('medico e academico podem reenviar senha temporaria para a paciente', function (string $cargo) {
+    Mail::fake();
+    entrarComo($cargo);
+    $paciente = novaPaciente(nome: 'Paciente Reenvio');
+
+    $this->postJson("/api/pacientes/{$paciente->getKey()}/reenviar-senha")
+        ->assertOk()
+        ->assertJsonPath('message', fn ($msg) => str_contains($msg, 'Nova senha temporária colocada na fila'));
+
+    Mail::assertQueued(SenhaTemporariaPaciente::class, fn ($mail) => $mail->hasTo($paciente->email));
+})->with(['medico', 'academico', 'secretario', 'admin']);

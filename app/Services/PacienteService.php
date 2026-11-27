@@ -76,6 +76,10 @@ class PacienteService
                 $codigoPaciente = 'PA-'.fake()->regexify('[A-Za-z0-9]{8}');
             } while (Paciente::withTrashed()->where('codigo_paciente', $codigoPaciente)->exists());
 
+            $senhaTemporaria = ! empty($dados['senha']) ? $dados['senha'] : Str::password(12);
+            $dados['senha'] = $senhaTemporaria;
+            $dados['first_login'] = true;
+
             $paciente = new Paciente($dados);
             $paciente->codigo_paciente = $codigoPaciente;
             $paciente->save();
@@ -83,6 +87,8 @@ class PacienteService
             if ($dadosPessoais !== null) {
                 $paciente->dadosPessoais()->create($dadosPessoais);
             }
+
+            Mail::to($paciente->email)->queue(new SenhaTemporariaPaciente($paciente->email, $senhaTemporaria));
 
             return $paciente->load('dadosPessoais');
         });

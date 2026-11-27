@@ -81,8 +81,10 @@
             @php
                 $itens = [
                     ['rota' => 'inicio', 'rotulo' => 'Início', 'cargos' => null],
-                    ['rota' => 'pacientes', 'rotulo' => 'Pacientes', 'cargos' => 'secretario,medico,admin'],
+                    ['rota' => 'pacientes', 'rotulo' => 'Pacientes', 'cargos' => 'secretario,medico,academico,admin'],
+                    ['rota' => 'fichas.busca', 'rotulo' => 'Fichas', 'cargos' => 'medico,academico,admin'],
                     ['rota' => 'colaboradores', 'rotulo' => 'Colaboradores', 'cargos' => 'admin'],
+                    ['rota' => 'logs.index', 'rotulo' => 'Logs de Ações', 'cargos' => 'admin'],
                     ['rota' => 'configuracoes', 'rotulo' => 'Configurações', 'cargos' => null],
                 ];
             @endphp

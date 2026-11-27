@@ -11,8 +11,8 @@ it('usa o layout protegido nas telas internas', function (string $url) {
         ->assertSee('id="carregando"', false);
 })->with(['/inicio', '/pacientes', '/configuracoes', '/paciente']);
 
-it('permite acesso de secretario medico e admin a tela de pacientes', function () {
-    $this->get('/pacientes')->assertSee('data-cargos="secretario,medico,admin"', false);
+it('permite acesso de secretario medico academico e admin a tela de pacientes', function () {
+    $this->get('/pacientes')->assertSee('data-cargos="secretario,medico,academico,admin"', false);
 });
 
 it('marca o portal como tela de paciente', function () {

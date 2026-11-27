@@ -67,12 +67,10 @@
                     <p id="erro-campo-email" data-erro="email" class="{{ $erro }}" hidden></p>
                 </div>
                 <div class="col-span-2 md:col-span-1">
-                    <div id="senha-manual">
-                    <label for="campo-senha" class="{{ $rotulo }}">Senha<span id="senha-obrigatoria">{!! $obrigatorio !!}</span></label>
-                    <input id="campo-senha" name="senha" type="password" autocomplete="new-password" minlength="8"
-                           placeholder="••••••••" aria-describedby="erro-campo-senha dica-campo-senha" class="{{ $campo }}">
-                    <p id="dica-campo-senha" class="mt-1 text-sm text-black/60">Pelo menos 8 caracteres.</p>
-                    <p id="erro-campo-senha" data-erro="senha" class="{{ $erro }}" hidden></p>
+                    <div id="aviso-senha-automatica" class="rounded-xl border border-pap/20 bg-pap-fundo p-3">
+                        <p class="font-heading text-sm font-bold text-pap-escuro">Acesso ao Portal</p>
+                        <p class="mt-1 text-sm text-black/70">A senha temporária de acesso ao portal será gerada automaticamente e enviada para o e-mail cadastrado.</p>
+                        <p class="mt-1 text-xs text-black/50">A paciente criará sua senha pessoal no primeiro login.</p>
                     </div>
                     <div id="reenvio-senha" hidden>
                         <p class="{{ $rotulo }}">Recuperar acesso</p>

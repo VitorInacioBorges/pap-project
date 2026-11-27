@@ -43,7 +43,7 @@ it('gera senha temporaria revoga acessos e exige troca no proximo login', functi
     ])->assertOk()->assertJsonPath('first_login', false);
     expect($paciente->refresh()->first_login)->toBeFalse();
     expect(Hash::check('nova-senha-escolhida-123', $paciente->senha))->toBeTrue();
-})->with(['admin', 'secretario']);
+})->with(['admin', 'secretario', 'medico', 'academico']);
 
 it('recusa reenvio por cargo sem permissao com 403', function (string $cargo) {
     Mail::fake();
@@ -53,7 +53,7 @@ it('recusa reenvio por cargo sem permissao com 403', function (string $cargo) {
     $this->postJson("/api/pacientes/{$paciente->getKey()}/reenviar-senha")->assertForbidden();
     expect($paciente->refresh()->senha)->toBe($senha);
     Mail::assertNothingQueued();
-})->with(['medico', 'enfermeiro']);
+})->with(['enfermeiro']);
 
 it('nao permite paciente redefinir senha de outra paciente com 403', function () {
     Mail::fake();
