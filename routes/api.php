@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('clear_sanctum')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+    Route::post('/recuperar-senha', [AuthController::class, 'recuperarSenha'])->middleware('throttle:3,1');
     Route::post('/alterar-senha', [AuthController::class, 'alterarSenha'])
         ->middleware(['auth:sanctum', 'ativo']);
     Route::post('/pacientes/alterar-senha', [AuthController::class, 'alterarSenha'])
