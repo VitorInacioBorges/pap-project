@@ -39,6 +39,7 @@ class colaboradorService
             'enfermeiro' => 'EN-'.$string,
             'secretario' => 'SE-'.$string,
             'admin' => 'AD-'.$string,
+            'academico' => 'AC-'.$string,
         };
     }
 

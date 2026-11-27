@@ -14,6 +14,32 @@ if (usuario) {
     const chavePreferencia = `pap.ficha.secao-unica.${usuario.alias || usuario.email}`;
     let secaoUnica = lerSecaoUnica(chavePreferencia);
     let ultimaSecao = [...secoes].find((secao) => secao.open);
+    const editarId = new URLSearchParams(window.location.search).get('editar');
+
+    if (cadastro && editarId) {
+        const titulo = $('titulo-fichas');
+        if (titulo) titulo.textContent = `Editar ficha #${editarId}`;
+        const botaoSalvar = $('salvar-ficha');
+        if (botaoSalvar) botaoSalvar.textContent = 'Salvar alterações';
+    }
+
+    const btnReenviarSenha = $('botao-reenviar-senha-fichas');
+    const avisoReenviarSenha = $('aviso-reenviar-senha-fichas');
+    if (btnReenviarSenha) {
+        btnReenviarSenha.addEventListener('click', () => {
+            desabilitarEnquanto(btnReenviarSenha, async () => {
+                avisoReenviarSenha.hidden = true;
+                try {
+                    const resposta = await api(`${caminho}/reenviar-senha`, { method: 'POST' });
+                    avisoReenviarSenha.textContent = resposta.message;
+                    avisoReenviarSenha.hidden = false;
+                } catch (erro) {
+                    avisoReenviarSenha.textContent = erro.message;
+                    avisoReenviarSenha.hidden = false;
+                }
+            });
+        });
+    }
     pagina.addEventListener('click', (evento) => {
         const resumo = evento.target.closest('summary');
         if (!resumo) return;
@@ -54,6 +80,15 @@ if (usuario) {
                 linha.querySelector('[data-valor-clinico]').textContent = valor ?? '';
             });
             item.querySelector('[data-legado]').hidden = Boolean(ficha.dados_clinicos);
+            const btnEditar = item.querySelector('[data-editar-ficha]');
+            if (btnEditar) {
+                if (['medico', 'academico', 'admin'].includes(usuario.cargo)) {
+                    btnEditar.href = `${window.location.pathname}/criar?editar=${ficha.id}`;
+                    btnEditar.hidden = false;
+                } else {
+                    btnEditar.hidden = true;
+                }
+            }
             $('lista-fichas').append(item);
         }
         proximaPagina = resposta.current_page + 1;
@@ -76,6 +111,29 @@ if (usuario) {
             if (cadastro) {
                 if (!paciente.ativo) {
                     throw new Error('Reative a paciente antes de cadastrar uma ficha.');
+                }
+                if (editarId) {
+                    try {
+                        const ficha = await api(`/fichas/${encodeURIComponent(editarId)}`);
+                        if (ficha.data_atendimento) {
+                            const d = new Date(ficha.data_atendimento);
+                            if (!isNaN(d.getTime())) {
+                                const pad = (n) => String(n).padStart(2, '0');
+                                $('data-atendimento').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                            }
+                        }
+                        if ($('observacoes')) {
+                            $('observacoes').value = ficha.observacoes || '';
+                        }
+                        const clinicos = ficha.dados_clinicos || {};
+                        formulario.querySelectorAll('[data-clinico]').forEach((campo) => {
+                            const valor = clinicos[campo.dataset.clinico];
+                            campo.value = valor !== null && valor !== undefined ? valor : '';
+                        });
+                    } catch (erro) {
+                        mostrarErro(erro);
+                        return;
+                    }
                 }
                 formulario.hidden = false;
             } else {
@@ -113,8 +171,10 @@ if (usuario) {
                 limparErros(formulario);
                 $('erro-salvar-ficha').hidden = true;
                 try {
-                    await api(`${caminho}/fichas`, {
-                        method: 'POST',
+                    const endpoint = editarId ? `/fichas/${encodeURIComponent(editarId)}` : `${caminho}/fichas`;
+                    const metodo = editarId ? 'PUT' : 'POST';
+                    await api(endpoint, {
+                        method: metodo,
                         body: {
                             data_atendimento: new Date($('data-atendimento').value).toISOString(),
                             observacoes: $('observacoes').value.trim() || null,
@@ -124,7 +184,7 @@ if (usuario) {
                             ])),
                         },
                     });
-                    window.location.assign(`${pagina.dataset.lista}?salva=1`);
+                    window.location.assign(`${pagina.dataset.lista}?${editarId ? 'editada=1' : 'salva=1'}`);
                 } catch (erro) {
                     if (erro instanceof ErroValidacao) {
                         for (const campo of Object.keys(erro.erros)) {
@@ -141,6 +201,8 @@ if (usuario) {
         });
     } else {
         $('ficha-salva').hidden = new URLSearchParams(window.location.search).get('salva') !== '1';
+        const elEditada = $('ficha-editada');
+        if (elEditada) elEditada.hidden = new URLSearchParams(window.location.search).get('editada') !== '1';
         $('mais-fichas').addEventListener('click', (evento) => desabilitarEnquanto(evento.currentTarget, async () => {
             try {
                 await carregarFichas(proximaPagina);

@@ -27,6 +27,7 @@
                     <option value="">Selecione</option>
                     <option value="medico">Médico(a)</option>
                     <option value="secretario">Atendente</option>
+                    <option value="academico">Acadêmico(a)</option>
                 </select>
                 <p id="erro-colaborador-cargo" data-erro="cargo" class="mt-1 text-sm text-perigo" hidden></p>
             </div>

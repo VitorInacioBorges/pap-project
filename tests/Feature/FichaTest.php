@@ -168,8 +168,24 @@ it('valida campos clinicos antes de salvar com 422', function (array $clinicos, 
     'texto longo' => [['alergias' => str_repeat('a', 10001)], 'dados_clinicos.alergias'],
 ]);
 
-it('medico consulta pacientes mas nao altera o cadastro administrativo', function () {
+it('medico consulta e altera dados de pacientes mas nao cadastra nem exclui', function () {
     entrarComo('medico');
+    $paciente = novaPaciente(nome: 'Paciente Original');
+    $this->getJson('/api/pacientes')->assertOk();
+    $this->getJson("/api/pacientes/{$paciente->getKey()}")->assertOk();
+    $this->postJson('/api/pacientes', [])->assertForbidden();
+    $this->deleteJson("/api/pacientes/{$paciente->getKey()}")->assertForbidden();
+    $this->putJson("/api/pacientes/{$paciente->getKey()}", [
+        'email' => 'paciente.alterada@example.com',
+        'dados_pessoais' => [
+            'nome' => 'Paciente Alterada Pelo Medico',
+            'data_nascimento' => '1995-05-20',
+        ],
+    ])->assertOk()->assertJsonPath('dados_pessoais.nome', 'Paciente Alterada Pelo Medico');
+});
+
+it('academico consulta pacientes mas nao altera nem cadastra nem exclui', function () {
+    entrarComo('academico');
     $paciente = novaPaciente();
     $this->getJson('/api/pacientes')->assertOk();
     $this->getJson("/api/pacientes/{$paciente->getKey()}")->assertOk();
@@ -177,6 +193,36 @@ it('medico consulta pacientes mas nao altera o cadastro administrativo', functio
     $this->putJson("/api/pacientes/{$paciente->getKey()}", [])->assertForbidden();
     $this->deleteJson("/api/pacientes/{$paciente->getKey()}")->assertForbidden();
 });
+
+it('academico e medico podem cadastrar e alterar fichas de anamnese', function (string $cargo) {
+    $usuario = entrarComo($cargo);
+    $paciente = novaPaciente();
+
+    $respostaCriacao = $this->postJson("/api/pacientes/{$paciente->getKey()}/fichas", [
+        'data_atendimento' => '2026-11-26T14:00:00.000Z',
+        'observacoes' => 'Criada por '.$cargo,
+        'dados_clinicos' => [
+            'queixa_principal' => 'Dor de cabeca',
+            'historia_atual' => 'Inicio ha 2 dias',
+        ],
+    ])->assertCreated()->assertJsonPath('observacoes', 'Criada por '.$cargo);
+
+    $fichaId = $respostaCriacao->json('id');
+
+    $this->putJson("/api/fichas/{$fichaId}", [
+        'observacoes' => 'Alterada com sucesso',
+        'dados_clinicos' => [
+            'queixa_principal' => 'Dor aliviada',
+            'historia_atual' => 'Quadro estavel',
+        ],
+    ])->assertOk()->assertJsonPath('observacoes', 'Alterada com sucesso');
+
+    if ($cargo === 'academico') {
+        $this->deleteJson("/api/fichas/{$fichaId}")->assertForbidden();
+    } else {
+        $this->deleteJson("/api/fichas/{$fichaId}")->assertOk();
+    }
+})->with(['medico', 'academico']);
 
 it('organiza a anamnese em categorias mantendo cada campo uma unica vez', function () {
     $resposta = $this->get('/pacientes/123/fichas/criar')->assertOk();
@@ -188,4 +234,43 @@ it('organiza a anamnese em categorias mantendo cada campo uma unica vez', functi
     $resposta->assertSee('Ciclo menstrual e climatério')
         ->assertSee('Histórico obstétrico')
         ->assertSee('Medidas corporais');
+});
+
+it('permite que medico e admin consultem ficha pelo id com paciente e usuario', function (string $cargo) {
+    $usuario = entrarComo($cargo);
+    $paciente = novaPaciente(nome: 'Ana Paula Teste');
+    $ficha = Anamnese::factory()->for($paciente, 'paciente')->for($usuario, 'usuario')->create([
+        'data_atendimento' => '2026-11-14 15:30:00',
+        'observacoes' => 'Observação de teste',
+        'dados_clinicos' => ['queixa_principal' => 'Dor lombar'],
+    ]);
+
+    $this->getJson("/api/fichas/{$ficha->getKey()}")
+        ->assertOk()
+        ->assertJsonPath('id', $ficha->getKey())
+        ->assertJsonPath('paciente.id_paciente', $paciente->getKey())
+        ->assertJsonPath('paciente.dados_pessoais.nome', 'Ana Paula Teste')
+        ->assertJsonPath('usuario.id_usuario', $usuario->getKey())
+        ->assertJsonPath('dados_clinicos.queixa_principal', 'Dor lombar');
+})->with(['medico', 'academico', 'admin']);
+
+it('retorna 404 ao buscar ficha inexistente pelo id', function () {
+    entrarComo('medico');
+    $this->getJson('/api/fichas/99999')->assertNotFound();
+});
+
+it('recusa busca de ficha por id para cargos nao autorizados com 403', function (string $cargo) {
+    entrarComo($cargo);
+    $this->getJson('/api/fichas/1')->assertForbidden();
+})->with(['secretario', 'enfermeiro']);
+
+it('exige autenticacao para buscar ficha pelo id com 401', function () {
+    $this->getJson('/api/fichas/1')->assertUnauthorized();
+});
+
+it('mostra a tela de busca de fichas com acesso restrito a medico, academico e admin', function () {
+    $this->get('/fichas')
+        ->assertOk()
+        ->assertSee('data-cargos="medico,academico,admin"', false)
+        ->assertSee('Buscar Ficha');
 });

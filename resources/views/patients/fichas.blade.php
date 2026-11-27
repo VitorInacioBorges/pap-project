@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', ($cadastro ? 'Criar ficha' : 'Fichas da paciente').' · Projeto PAP')
-@section('cargos', 'medico,admin')
+@section('title', ($cadastro ? 'Ficha de anamnese' : 'Fichas da paciente').' · Projeto PAP')
+@section('cargos', 'medico,academico,admin')
 
 @push('scripts')
     @vite('resources/js/pages/fichas.js')
@@ -14,7 +14,7 @@
         <a href="{{ route('pacientes') }}" class="inline-flex min-h-11 items-center rounded-lg font-semibold text-pap-escuro underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-pap">Voltar para pacientes</a>
         <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h1 class="font-heading text-3xl font-bold md:text-4xl">{{ $cadastro ? 'Criar ficha' : 'Fichas da paciente' }}</h1>
+                <h1 id="titulo-fichas" class="font-heading text-3xl font-bold md:text-4xl">{{ $cadastro ? 'Criar ficha' : 'Fichas da paciente' }}</h1>
                 <p id="identificacao-paciente" class="mt-2 text-lg" role="status">Carregando paciente…</p>
             </div>
             @if (! $cadastro)
@@ -46,6 +46,16 @@
                     </div>
                 @endforeach
             </dl>
+            <div class="mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/10 py-4 md:mx-6">
+                <div>
+                    <button id="botao-reenviar-senha-fichas" type="button"
+                            class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-pap px-3 text-sm font-heading font-bold text-pap-escuro transition hover:bg-pap-fundo disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-pap">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                        <span>Reenviar senha da paciente</span>
+                    </button>
+                    <p id="aviso-reenviar-senha-fichas" role="status" class="mt-1 text-sm font-semibold text-pap-escuro" hidden></p>
+                </div>
+            </div>
         </details>
 
         <div id="erro-fichas" role="alert" class="mt-5 rounded-xl border-2 border-perigo bg-white p-4" hidden>
@@ -173,12 +183,22 @@
             </dialog>
         @else
             <p id="ficha-salva" role="status" class="mt-5 rounded-xl border-2 border-pap bg-white p-4 font-semibold" hidden>Ficha cadastrada com sucesso.</p>
+            <p id="ficha-editada" role="status" class="mt-5 rounded-xl border-2 border-pap bg-white p-4 font-semibold" hidden>Ficha alterada com sucesso.</p>
             <p id="fichas-vazias" class="mt-6 rounded-2xl bg-white p-6 text-black/70" hidden>Nenhuma ficha cadastrada para esta paciente.</p>
             <div id="lista-fichas" class="mt-6 grid gap-4"></div>
             <button id="mais-fichas" type="button" class="mt-4 min-h-11 rounded-xl border-2 border-pap bg-white px-5 font-heading font-bold text-pap-escuro disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-pap" hidden>Carregar mais</button>
             <template id="modelo-ficha">
                 <article class="rounded-2xl bg-white p-5 md:p-6">
-                    <h2 data-numero class="font-heading text-lg font-bold"></h2>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 data-numero class="font-heading text-lg font-bold"></h2>
+                        <a data-editar-ficha hidden
+                           class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-pap px-3 text-sm font-heading font-bold text-pap-escuro transition hover:bg-pap-fundo focus-visible:outline-2 focus-visible:outline-pap">
+                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                            </svg>
+                            <span>Editar ficha</span>
+                        </a>
+                    </div>
                     <p class="mt-2"><time data-data></time></p>
                     <p class="mt-1">Responsável: <span data-responsavel></span></p>
                     <details class="mt-4">

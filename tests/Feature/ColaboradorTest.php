@@ -28,7 +28,7 @@ it('admin cadastra colaborador com credenciais temporarias e primeiro acesso', f
         ->assertOk()->assertJsonPath('first_login', true);
     Sanctum::actingAs($novo);
     $this->getJson('/api/pacientes')->assertForbidden()->assertJsonPath('first_login', true);
-})->with([['medico', 'MD-'], ['secretario', 'SE-']]);
+})->with([['medico', 'MD-'], ['secretario', 'SE-'], ['academico', 'AC-']]);
 
 it('recusa cadastro de colaborador para outro cargo com 403', function (string $cargo) {
     Mail::fake();
@@ -36,7 +36,7 @@ it('recusa cadastro de colaborador para outro cargo com 403', function (string $
     $this->postJson('/api/users', ['nome' => 'Pessoa', 'email' => 'nova@pap.local', 'cargo' => 'medico'])->assertForbidden();
     $this->assertDatabaseMissing('users', ['email' => 'nova@pap.local']);
     Mail::assertNothingQueued();
-})->with(['medico', 'secretario', 'enfermeiro']);
+})->with(['medico', 'secretario', 'enfermeiro', 'academico']);
 
 it('exige autenticacao para cadastrar colaborador com 401', function () {
     $this->postJson('/api/users', [])->assertUnauthorized();
@@ -118,7 +118,7 @@ it('recusa alteracao de status por outros cargos com 403', function (string $car
     entrarComo($cargo);
     $this->putJson("/api/users/{$alvo->getKey()}", ['ativo' => false])->assertForbidden();
     expect($alvo->refresh()->ativo)->toBeTrue();
-})->with(['medico', 'secretario', 'enfermeiro']);
+})->with(['medico', 'secretario', 'enfermeiro', 'academico']);
 
 it('exige autenticacao para alterar status de colaborador com 401', function () {
     $this->putJson('/api/users/1', ['ativo' => false])->assertUnauthorized();

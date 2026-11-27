@@ -23,7 +23,7 @@ class UserController extends Controller
     {
         $dados = $request->validate([
             'email' => ['required', 'email', 'max:30', Rule::unique('users', 'email')],
-            'cargo' => ['required', Rule::in(['medico', 'secretario'])],
+            'cargo' => ['required', Rule::in(['medico', 'secretario', 'academico'])],
             'nome' => ['required', 'string', 'max:255'],
         ]);
 
@@ -58,7 +58,7 @@ class UserController extends Controller
     {
         $dados = $request->validate([
             'email' => ['sometimes', 'email', Rule::unique('users', 'email')->ignore($id, 'id_usuario')],
-            'cargo' => ['sometimes', 'in:medico,enfermeiro,secretario,admin'],
+            'cargo' => ['sometimes', 'in:medico,enfermeiro,secretario,admin,academico'],
             'senha' => ['sometimes', 'string', 'min:8'],
             'ativo' => ['sometimes', 'boolean'],
         ]);
