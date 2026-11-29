@@ -35,14 +35,6 @@ class CamposAnamnese
             'ducha_ou_usg_transvaginal' => ['Fez ducha intravaginal ou realizou ultrassom transvaginal?', 'select'],
             'uso_pomada_intravaginal' => ['Está fazendo uso de pomada intravaginal?', 'select'],
         ],
-        'Antecedentes e cuidados de saúde' => [
-            'antecedentes_pessoais' => ['Doenças prévias e atuais', 'textarea'],
-            'cirurgias_internacoes' => ['Cirurgias, internações, traumas e transfusões', 'textarea'],
-            'alergias' => ['Alergias e reações (medicamentos, alimentos, látex e outras)', 'textarea'],
-            'medicamentos' => ['Medicamentos, suplementos e fitoterápicos (dose, via e frequência)', 'textarea'],
-            'antecedentes_familiares' => ['Antecedentes familiares e grau de parentesco', 'textarea'],
-            'vacinacao' => ['Vacinação e cuidados preventivos', 'textarea'],
-        ],
         'Antecedentes obstétricos' => [
             'menarca' => ['Menarca', 'date'],
             'menopausa' => ['Menopausa', 'date'],
@@ -89,20 +81,6 @@ class CamposAnamnese
             'mamografia' => ['Já fez mamografia?', 'select'],
             'ano_mamografia' => ['Ano da mamografia', 'number'],
         ],
-        'Revisão de sistemas' => [
-            'sintomas_gerais' => ['Sintomas gerais e constitucionais', 'textarea'],
-            'cardiorrespiratorio' => ['Cardiovascular e respiratório', 'textarea'],
-            'digestivo_urinario' => ['Digestivo e urinário', 'textarea'],
-            'neurologico_musculoesqueletico' => ['Neurológico e musculoesquelético', 'textarea'],
-            'pele_endocrino' => ['Pele, mucosas e endócrino', 'textarea'],
-        ],
-        'Avaliação e plano' => [
-            'hipoteses_diagnosticas' => ['Avaliação e hipóteses diagnósticas', 'textarea'],
-            'exames' => ['Exames solicitados e resultados avaliados', 'textarea'],
-            'conduta' => ['Conduta, orientações e tratamento', 'textarea'],
-            'encaminhamentos' => ['Encaminhamentos', 'textarea'],
-            'retorno' => ['Retorno e plano de acompanhamento', 'textarea'],
-        ],
         //exames fisicos
         'Exame Físico das Mamas' => [
             'exame_mamas_resultado' => ['Resultado do exame físico das mamas', 'select'],
@@ -119,6 +97,29 @@ class CamposAnamnese
             'sinal_dst' => ['Sinal de DST', 'multiselect'],
             'descricao_sinal_dst' => ['Descrever sinal de DST', 'textarea'],
             'observacoes_exame_especular' => ['Observações do exame especular', 'textarea'],
+        ],
+        //outros
+        'Antecedentes e cuidados de saúde' => [
+            'antecedentes_pessoais' => ['Doenças prévias e atuais', 'textarea'],
+            'cirurgias_internacoes' => ['Cirurgias, internações, traumas e transfusões', 'textarea'],
+            'alergias' => ['Alergias e reações (medicamentos, alimentos, látex e outras)', 'textarea'],
+            'medicamentos' => ['Medicamentos, suplementos e fitoterápicos (dose, via e frequência)', 'textarea'],
+            'antecedentes_familiares' => ['Antecedentes familiares e grau de parentesco', 'textarea'],
+            'vacinacao' => ['Vacinação e cuidados preventivos', 'textarea'],
+        ],
+        'Revisão de sistemas' => [
+            'sintomas_gerais' => ['Sintomas gerais e constitucionais', 'textarea'],
+            'cardiorrespiratorio' => ['Cardiovascular e respiratório', 'textarea'],
+            'digestivo_urinario' => ['Digestivo e urinário', 'textarea'],
+            'neurologico_musculoesqueletico' => ['Neurológico e musculoesquelético', 'textarea'],
+            'pele_endocrino' => ['Pele, mucosas e endócrino', 'textarea'],
+        ],
+        'Avaliação e plano' => [
+            'hipoteses_diagnosticas' => ['Avaliação e hipóteses diagnósticas', 'textarea'],
+            'exames' => ['Exames solicitados e resultados avaliados', 'textarea'],
+            'conduta' => ['Conduta, orientações e tratamento', 'textarea'],
+            'encaminhamentos' => ['Encaminhamentos', 'textarea'],
+            'retorno' => ['Retorno e plano de acompanhamento', 'textarea'],
         ],
     ];
 
@@ -232,14 +233,6 @@ class CamposAnamnese
                 'ano_mamografia',
             ],
         ],
-        'Revisão de sistemas' => [
-            'Avaliação geral e cardiorrespiratória' => ['sintomas_gerais', 'cardiorrespiratorio'],
-            'Demais sistemas' => ['digestivo_urinario', 'neurologico_musculoesqueletico', 'pele_endocrino'],
-        ],
-        'Avaliação e plano' => [
-            'Avaliação clínica' => ['hipoteses_diagnosticas', 'exames'],
-            'Conduta e acompanhamento' => ['conduta', 'encaminhamentos', 'retorno'],
-        ],
         //exames fisicos
         'Exame Físico das Mamas' => [
             'Avaliação das mamas' => [
@@ -268,6 +261,14 @@ class CamposAnamnese
             'Observações' => [
                 'observacoes_exame_especular',
             ],
+        ],
+        'Revisão de sistemas' => [
+            'Avaliação geral e cardiorrespiratória' => ['sintomas_gerais', 'cardiorrespiratorio'],
+            'Demais sistemas' => ['digestivo_urinario', 'neurologico_musculoesqueletico', 'pele_endocrino'],
+        ],
+        'Avaliação e plano' => [
+            'Avaliação clínica' => ['hipoteses_diagnosticas', 'exames'],
+            'Conduta e acompanhamento' => ['conduta', 'encaminhamentos', 'retorno'],
         ],
     ];
 
