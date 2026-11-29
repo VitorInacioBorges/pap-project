@@ -81,12 +81,23 @@
                 @php
                     $iconesSecoes = [
                         'Motivo do atendimento' => 'M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 12h8M8 16h5',
+                        'Identificação da coleta' => 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h4',
+                        'Preparo pré-exame' => 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z',
+                        'Antecedentes obstétricos' => 'M12 21s-8-4.5-8-11a5 5 0 0 1 8-3 5 5 0 0 1 8 3c0 6.5-8 11-8 11Z',
+                        'Saúde das mamas' => 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM12 7v10M7 12h10',
+                        'Queixas ginecológicas' => 'M12 8v4m0 4h.01M10.3 3.9 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z',
+                        'Método contraceptivo' => 'M6 3v18m12-18v18M3 7h18M3 17h18',
+                        'Eliminações' => 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z',
+                        'Hábitos' => 'M12 22s-8-4.5-8-11a5 5 0 0 1 8-3 5 5 0 0 1 8 3c0 6.5-8 11-8 11Z',
                         'Antecedentes e cuidados de saúde' => 'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2',
                         'Hábitos e contexto de vida' => 'M20 3C9 3 3 7 3 13a7 7 0 0 0 7 7c6 0 10-6 10-17ZM4 20 15 9',
                         'História ginecológica e obstétrica' => 'M17 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 13v9M8 18h8',
                         'Revisão de sistemas' => 'M9 5h11M9 12h11M9 19h11M3 4l1 1 2-2M3 11l1 1 2-2M3 18l1 1 2-2',
                         'Sinais vitais e exame físico' => 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8ZM3 12h4l2-4 4 8 2-4h6',
                         'Avaliação e plano' => 'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6',
+                        'Exame Físico das Mamas' => 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM8 12h8M12 8v8',
+                        'Inspeção da genitália' => 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2',
+                        'Exame especular' => 'M4 5h16M6 5v14h12V5M9 9h6M9 13h6M9 17h4',
                     ];
                 @endphp
                 @foreach (\App\Support\CamposAnamnese::SECOES as $titulo => $campos)
@@ -98,23 +109,28 @@
                             </span>
                             <svg class="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                         </summary>
-                        <div class="grid gap-5 pb-5">
+                        <div class="grid gap-5 pb-5 {{ $titulo === 'Queixas ginecológicas' ? 'lg:grid-cols-2' : '' }}">
                             @foreach (\App\Support\CamposAnamnese::CATEGORIAS[$titulo] as $categoria => $nomes)
-                                @php
-                                    $compactos = count(array_filter($nomes, fn ($nome) => in_array($campos[$nome][1], ['number', 'decimal'], true))) >= 3;
-                                @endphp
-                                <fieldset class="ficha-categoria min-w-0 rounded-xl border border-black/10 bg-campo/30">
+                            @php
+                                $compactos = count(array_filter($nomes, fn ($nome) => in_array($campos[$nome][1], ['number', 'decimal'], true))) >= 3;
+                            @endphp
+                                <fieldset class="ficha-categoria min-w-0 rounded-xl border border-black/10 bg-campo/30 {{ $titulo === 'Queixas ginecológicas' && $categoria === 'Antecedentes e saúde' ? 'lg:col-span-2' : '' }}">
                                     @if (count(\App\Support\CamposAnamnese::CATEGORIAS[$titulo]) > 1)
                                         <legend class="px-2 font-heading text-sm font-bold text-pap-escuro">{{ $categoria }}</legend>
                                     @endif
-                                    <div class="ficha-categoria-campos {{ $compactos ? 'ficha-categoria-campos--compactos' : '' }}">
+                                    <div class="ficha-categoria-campos
+                                        {{ $compactos ? 'ficha-categoria-campos--compactos' : '' }}
+                                        {{ $titulo === 'Queixas ginecológicas' && $categoria === 'Detalhamento das queixas' ? 'ficha-categoria-campos--coluna' : '' }}
+                                        {{ $titulo === 'Método contraceptivo' ? 'ficha-categoria-campos--contraceptivo' : '' }}
+                                        {{ $titulo === 'Saúde das mamas' && $categoria === 'Hábitos de saúde' ? 'ficha-categoria-campos--saude-mamas' : '' }}">
                                         @foreach ($nomes as $nome)
                                             @php
                                                 [$rotulo, $tipo] = $campos[$nome];
                                                 $obrigatorio = in_array($nome, ['queixa_principal', 'historia_atual'], true);
-                                                $largura = $obrigatorio || ($tipo === 'textarea' && ($compactos || ($loop->last && count($nomes) % 2 === 1)))
-                                                    ? 'ficha-campo--inteiro'
-                                                    : '';
+                                                $largura = $obrigatorio
+                                                    || ($tipo === 'textarea' && ($compactos || ($loop->last && count($nomes) % 2 === 1)))
+                                                        ? 'ficha-campo--inteiro'
+                                                        : '';
                                                 if ($compactos && count($nomes) === 5 && $loop->index >= 3) {
                                                     $largura = 'ficha-campo--meia';
                                                 }
@@ -122,13 +138,191 @@
                                             <div class="ficha-campo min-w-0 {{ $largura }}">
                                                 <label for="clinico-{{ $nome }}" class="ficha-rotulo flex items-end gap-1 font-heading text-sm font-bold leading-snug">{{ $rotulo }} @if ($obrigatorio)<span class="text-perigo">*</span>@endif</label>
                                                 @if ($tipo === 'textarea')
-                                                    <textarea id="clinico-{{ $nome }}" data-clinico="{{ $nome }}" rows="3" maxlength="10000" @required($obrigatorio)
-                                                              aria-describedby="erro-clinico-{{ $nome }}" class="mt-2 block w-full resize-y rounded-xl border-2 border-black/10 bg-white p-3 focus:border-pap focus:outline-none aria-invalid:border-perigo"></textarea>
+                                                    <textarea
+                                                        id="clinico-{{ $nome }}"
+                                                        data-clinico="{{ $nome }}"
+                                                        rows="3"
+                                                        maxlength="10000"
+                                                        @required($obrigatorio)
+                                                        @disabled(in_array($nome, [
+                                                            'descricao_secrecao',
+                                                            'descricao_sinal_dst',
+                                                        ], true))
+                                                        aria-describedby="erro-clinico-{{ $nome }}"
+                                                        class="mt-2 block w-full resize-y rounded-xl border-2 border-black/10 bg-white p-3 focus:border-pap focus:outline-none aria-invalid:border-perigo disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-70"
+                                                    ></textarea>
+                                                @elseif (in_array($nome, ['estado_civil', 'escolaridade'], true))
+                                                    @php
+                                                        $opcoes = $nome === 'estado_civil'
+                                                            ? \App\Support\OpcoesPaciente::ESTADOS_CIVIS
+                                                            : \App\Support\OpcoesPaciente::ESCOLARIDADES;
+                                                    @endphp
+
+                                                    <select id="clinico-{{ $nome }}"
+                                                            data-clinico="{{ $nome }}"
+                                                            aria-describedby="erro-clinico-{{ $nome }}"
+                                                            class="mt-2 block h-11 w-full rounded-xl border-2 border-black/10 bg-white px-3 focus:border-pap focus:outline-none aria-invalid:border-perigo">
+                                                        <option value="">Selecione</option>
+                                                        @foreach ($opcoes as $opcao)
+                                                            <option value="{{ $opcao }}">{{ $opcao }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                @elseif ($tipo === 'select')
+                                                    @php
+                                                        $opcoes = match ($nome) {
+                                                            'relacao_sexual_48h',
+                                                            'ducha_ou_usg_transvaginal',
+                                                            'uso_pomada_intravaginal',
+                                                            'aborto' => ['Sim', 'Não'],
+                                                            'atividade_sexual' => ['Ativa', 'Não ativa'],
+                                                            'resultado_ultimo_preventivo' => ['Normal', 'Alterado'],
+                                                            'autoexame_mamas', 'mamografia' => ['Não', 'Sim'],
+                                                            'exame_mamas_resultado' => ['Normal', 'Alterada'],
+
+                                                            default => [],
+                                                        };
+                                                    @endphp
+
+                                                    <select
+                                                        id="clinico-{{ $nome }}"
+                                                        data-clinico="{{ $nome }}"
+                                                        aria-describedby="erro-clinico-{{ $nome }}"
+                                                        class="mt-2 block h-11 w-full rounded-xl border-2 border-black/10 bg-white px-3 focus:border-pap focus:outline-none aria-invalid:border-perigo"
+                                                    >
+                                                        <option value="">Selecione</option>
+
+                                                        @foreach ($opcoes as $opcao)
+                                                            <option value="{{ $opcao }}">{{ $opcao }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                @elseif ($tipo === 'multiselect')
+                                                    @php
+                                                        $opcoes = match ($nome) {
+                                                            'queixas_ginecologicas' => [
+                                                                'Dispareunia',
+                                                                'Sinusorragia',
+                                                                'Prurido genital',
+                                                                'TPM',
+                                                                'Dismenorreia',
+                                                                'Oligomenorreia',
+                                                                'Metrorragia',
+                                                                'Menorragia',
+                                                                'Hipermenorreia',
+                                                                'Amenorreia',
+                                                                'Spotting',
+                                                            ],
+
+                                                            'metodos_contraceptivos' => [
+                                                                'Preservativo masculino',
+                                                                'ACO',
+                                                                'AI',
+                                                                'DIU',
+                                                            ],
+
+                                                            'eliminacoes' => [
+                                                                'Disúria',
+                                                                'Polaciúria',
+                                                                'Incontinência urinária aos pequenos esforços',
+                                                                'Hematúria',
+                                                                'Hábito intestinal regular',
+                                                                'Constipação intestinal',
+                                                            ],
+
+                                                            'habitos' => [
+                                                                'Tabagista',
+                                                                'Etilista',
+                                                                'Sedentário',
+                                                                'Alimentação pobre em frutas e verduras',
+                                                            ],
+
+                                                            'habitos_saude' => [
+                                                                'Câncer de mama em parentes de 1º grau',
+                                                                'Fez ou faz tratamento para câncer',
+                                                                'Diabetes (DM)',
+                                                                'Usa medicamento',
+                                                                'Hipotireoidismo',
+                                                                'Outra doença',
+                                                                'Hipertireoidismo',
+                                                                'Fez cirurgia ginecológica',
+                                                                'Hipertensão arterial (HAS)',
+                                                                'Fez cirurgia das mamas',
+                                                            ],
+
+                                                            'alteracoes_exame_mamas' => [
+                                                                'Desvio de mamilo',
+                                                                'Lesão papilar',
+                                                                'Abaulamento',
+                                                                'Retração de mamilo',
+                                                                'Nódulo palpável',
+                                                                'Linfonodos palpáveis',
+                                                            ],
+
+                                                            'alteracoes_inspecao_genitalia' => [
+                                                                'Verrugas',
+                                                                'Lesões ulceradas',
+                                                                'Uretrite',
+                                                                'Edema',
+                                                                'Hiperemia',
+                                                                'Distribuição irregular de pelos pubianos',
+                                                                'Cistocele',
+                                                                'Colpocele',
+                                                                'Retocele',
+                                                            ],
+
+                                                            'secrecao_alterada' => [
+                                                                'Presença de secreção alterada',
+                                                            ],
+
+                                                            'achados_exame_especular' => [
+                                                                'Colo uterino sem alterações',
+                                                                'Presença de pólipo',
+                                                                'Friável durante coleta',
+                                                                'Colo com presença de verrugas',
+                                                                'Parede vaginal com presença de verrugas',
+                                                                'Colo ulcerado',
+                                                                'Colo hiperemiado',
+                                                                'Colo ausente',
+                                                                'Dor durante a coleta',
+                                                                'Ectopia',
+                                                            ],
+
+                                                            'sinal_dst' => [
+                                                                'Sinal de DST',
+                                                            ],
+
+                                                            default => [],
+                                                        };
+                                                    @endphp
+
+                                                    <div class="mt-3 grid gap-3 {{ $nome === 'metodos_contraceptivos' ? 'grid-cols-1' : 'sm:grid-cols-2' }}">
+                                                        @foreach ($opcoes as $opcao)
+                                                            <label class="flex cursor-pointer items-center gap-2">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    data-clinico-multiple="{{ $nome }}"
+                                                                    value="{{ $opcao }}"
+                                                                    class="h-4 w-4 rounded border-black/20 text-pap focus:ring-pap"
+                                                                >
+                                                                <span>{{ $opcao }}</span>
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
                                                 @else
                                                     <input id="clinico-{{ $nome }}" data-clinico="{{ $nome }}" type="{{ $tipo === 'decimal' ? 'number' : $tipo }}"
-                                                           @if (in_array($tipo, ['number', 'decimal'])) min="0" step="{{ $tipo === 'decimal' ? 'any' : '1' }}" @else maxlength="10000" @endif
-                                                           @required($obrigatorio) aria-describedby="erro-clinico-{{ $nome }}"
-                                                           class="mt-2 block h-11 w-full rounded-xl border-2 border-black/10 bg-white px-3 focus:border-pap focus:outline-none aria-invalid:border-perigo">
+                                                        @disabled(in_array($nome, [
+                                                            'numero_abortos',
+                                                            'frequencia_autoexame',
+                                                            'ano_mamografia',
+                                                            'nome_medicamento_saude',
+                                                            'especificacao_outra_doenca',
+                                                            'especificacao_cirurgia_ginecologica',
+                                                            'especificacao_cirurgia_mamas',
+                                                        ], true))
+                                                        @if (in_array($tipo, ['number', 'decimal'])) min="0" step="{{ $tipo === 'decimal' ? 'any' : '1' }}" @else maxlength="10000" @endif
+                                                        @required($obrigatorio)
+                                                        @disabled(in_array($nome, ['nome_medicamento_saude', 'especificacao_outra_doenca', 'especificacao_cirurgia_ginecologica', 'especificacao_cirurgia_mamas'], true))
+                                                        aria-describedby="erro-clinico-{{ $nome }}"
+                                                        class="mt-2 block h-11 w-full rounded-xl border-2 border-black/10 bg-white px-3 focus:border-pap focus:outline-none aria-invalid:border-perigo disabled:cursor-not-allowed disabled:bg-gray-100 disabled:caret-transparent disabled:opacity-70">
                                                 @endif
                                                 <p id="erro-clinico-{{ $nome }}" data-erro="dados_clinicos.{{ $nome }}" class="mt-1 text-sm text-perigo" hidden></p>
                                             </div>
@@ -150,7 +344,7 @@
                     <div class="pb-5">
                         <label for="observacoes" class="block font-heading text-sm font-bold">Observações</label>
                         <textarea id="observacoes" name="observacoes" rows="2" maxlength="10000" aria-describedby="erro-observacoes"
-                                  class="mt-1 w-full rounded-xl border-2 border-black/10 bg-campo p-3 focus:border-pap focus:outline-none aria-invalid:border-perigo"></textarea>
+                                  class="mt-1 w-full rounded-xl border-2 border-black/10 bg-white p-3 focus:border-pap focus:outline-none aria-invalid:border-perigo"></textarea>
                         <p id="erro-observacoes" data-erro="observacoes" class="mt-1 text-sm text-perigo" hidden></p>
                     </div>
                 </details>
@@ -203,16 +397,35 @@
                     <p class="mt-1">Responsável: <span data-responsavel></span></p>
                     <details class="mt-4">
                         <summary class="min-h-11 cursor-pointer rounded-lg py-3 font-heading font-bold text-pap-escuro focus-visible:outline-2 focus-visible:outline-pap">Ver anamnese completa</summary>
-                        <dl data-dados-clinicos class="mt-3 grid gap-4">
+                        <div data-dados-clinicos class="mt-4 space-y-5">
                             @foreach (\App\Support\CamposAnamnese::SECOES as $titulo => $campos)
-                                @foreach ($campos as $nome => [$rotulo, $tipo])
-                                    <div data-item-clinico="{{ $nome }}">
-                                        <dt class="font-semibold">{{ $rotulo }}</dt>
-                                        <dd class="whitespace-pre-wrap break-words" data-valor-clinico="{{ $nome }}"></dd>
-                                    </div>
-                                @endforeach
+                                <section data-secao-clinica class="rounded-xl border border-black/10 bg-white p-4">
+                                    <h3 class="mb-4 border-b border-black/10 pb-2 font-heading font-bold text-pap-escuro">
+                                        {{ $titulo }}
+                                    </h3>
+
+                                    <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                        @foreach ($campos as $nome => [$rotulo, $tipo])
+                                            <div
+                                                data-item-clinico="{{ $nome }}"
+                                                data-tipo-clinico="{{ $tipo }}"
+                                                class="min-w-0"
+                                                hidden
+                                            >
+                                                <dt class="text-sm font-medium text-black/55">
+                                                    {{ $rotulo }}
+                                                </dt>
+
+                                                <dd
+                                                    data-valor-clinico="{{ $nome }}"
+                                                    class="mt-1 break-words font-semibold text-tinta"
+                                                ></dd>
+                                            </div>
+                                        @endforeach
+                                    </dl>
+                                </section>
                             @endforeach
-                        </dl>
+                        </div>
                         <p data-legado hidden>Esta ficha foi cadastrada no modelo anterior, sem os campos clínicos estruturados.</p>
                     </details>
                     <p data-observacoes class="mt-4 whitespace-pre-wrap break-words"></p>

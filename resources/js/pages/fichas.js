@@ -10,6 +10,50 @@ if (usuario) {
     const cadastro = pagina.dataset.cadastro === 'true';
     const caminho = `/pacientes/${encodeURIComponent(pagina.dataset.paciente)}`;
     const formulario = $('form-ficha');
+
+    // Destaca os campos cujo valor foi alterado pelo usuário.
+    const valoresIniciais = new Map();
+
+    const obterValorCampo = (campo) => {
+        return campo.type === 'checkbox'
+            ? campo.checked
+            : campo.value;
+    };
+
+    const registrarValoresIniciais = () => {
+        valoresIniciais.clear();
+
+        formulario.querySelectorAll(
+            'input:not([type="hidden"]):not([type="submit"]):not([type="button"]), select, textarea'
+        ).forEach((campo) => {
+            valoresIniciais.set(campo, obterValorCampo(campo));
+            campo.classList.remove('ficha-controle-alterado');
+        });
+    };
+
+    const atualizarDestaqueCampo = (campo) => {
+        if (!valoresIniciais.has(campo)) return;
+
+        const alterado = obterValorCampo(campo) !== valoresIniciais.get(campo);
+
+        campo.classList.toggle('ficha-controle-alterado', alterado);
+    };
+
+    const atualizarDestaqueTodosCampos = () => {
+        formulario.querySelectorAll(
+            'input:not([type="hidden"]):not([type="submit"]):not([type="button"]), select, textarea'
+        ).forEach(atualizarDestaqueCampo);
+    };
+
+    formulario?.addEventListener('input', (evento) => {
+        atualizarDestaqueCampo(evento.target);
+    });
+
+    formulario?.addEventListener('change', (evento) => {
+        atualizarDestaqueCampo(evento.target);
+    });
+
+    // Registra os valores iniciais quando a página é carregada.
     const secoes = formulario?.querySelectorAll('[data-secao-ficha]') ?? [];
     const chavePreferencia = `pap.ficha.secao-unica.${usuario.alias || usuario.email}`;
     let secaoUnica = lerSecaoUnica(chavePreferencia);
@@ -73,12 +117,55 @@ if (usuario) {
             data.textContent = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(ficha.data_atendimento));
             item.querySelector('[data-responsavel]').textContent = ficha.usuario?.nome || ficha.usuario?.alias || 'Responsável indisponível';
             item.querySelector('[data-observacoes]').textContent = ficha.observacoes || 'Sem observações.';
+            
             const dados = ficha.dados_clinicos || {};
+
             item.querySelectorAll('[data-item-clinico]').forEach((linha) => {
                 const valor = dados[linha.dataset.itemClinico];
-                linha.hidden = valor === null || valor === undefined || valor === '';
-                linha.querySelector('[data-valor-clinico]').textContent = valor ?? '';
+                const resposta = linha.querySelector('[data-valor-clinico]');
+
+                const vazio = valor === null || valor === undefined || valor === '';
+
+                linha.hidden = vazio;
+
+                if (vazio) return;
+
+                resposta.replaceChildren();
+
+                if (linha.dataset.tipoClinico === 'multiselect') {
+                    const opcoes = String(valor)
+                        .split(',')
+                        .map((opcao) => opcao.trim())
+                        .filter(Boolean);
+
+                    opcoes.forEach((opcao) => {
+                        const etiqueta = document.createElement('span');
+
+                        etiqueta.className =
+                            'inline-flex rounded-lg bg-pap-fundo px-2.5 py-1 text-sm font-medium text-pap-escuro';
+
+                        etiqueta.textContent = opcao;
+                        resposta.append(etiqueta);
+                    });
+
+                    resposta.classList.add('flex', 'flex-wrap', 'gap-2');
+                } else {
+                    let texto = String(valor);
+
+                    if (linha.dataset.tipoClinico === 'date' && /^\d{4}-\d{2}-\d{2}/.test(texto)) {
+                        const [ano, mes, dia] = texto.slice(0, 10).split('-');
+                        texto = `${dia}/${mes}/${ano}`;
+                    }
+
+                    resposta.textContent = texto;
+                }
             });
+
+            item.querySelectorAll('[data-secao-clinica]').forEach((secao) => {
+                const campos = secao.querySelectorAll('[data-item-clinico]');
+                secao.hidden = !Array.from(campos).some((campo) => !campo.hidden);
+            });
+
             item.querySelector('[data-legado]').hidden = Boolean(ficha.dados_clinicos);
             const btnEditar = item.querySelector('[data-editar-ficha]');
             if (btnEditar) {
@@ -96,6 +183,124 @@ if (usuario) {
         $('fichas-vazias').hidden = resposta.total > 0;
     };
 
+    const dependenciasSaude = {
+        nome_medicamento_saude: 'Usa medicamento',
+        especificacao_outra_doenca: 'Outra doença',
+        especificacao_cirurgia_ginecologica: 'Fez cirurgia ginecológica',
+        especificacao_cirurgia_mamas: 'Fez cirurgia das mamas',
+    };
+
+    const atualizarCamposDependentesSaude = () => {
+        for (const [nomeCampo, opcao] of Object.entries(dependenciasSaude)) {
+            const campo = formulario.querySelector(`[data-clinico="${nomeCampo}"]`);
+            const marcado = [...formulario.querySelectorAll('[data-clinico-multiple="habitos_saude"]')]
+                .some((checkbox) => checkbox.value === opcao && checkbox.checked);
+
+            if (campo) {
+                campo.disabled = !marcado;
+                if (!marcado) campo.value = '';
+            }
+        }
+    };
+
+    const atualizarCampoAbortos = () => {
+        const campoAborto = formulario?.querySelector(
+            '[data-clinico="aborto"]'
+        );
+
+        const campoNumeroAbortos = formulario?.querySelector(
+            '[data-clinico="numero_abortos"]'
+        );
+
+        if (!campoAborto || !campoNumeroAbortos) return;
+
+        const houveAborto = campoAborto.value === 'Sim';
+
+        campoNumeroAbortos.disabled = !houveAborto;
+
+        if (!houveAborto) {
+            campoNumeroAbortos.value = '';
+            campoNumeroAbortos.blur();
+        }
+    };
+
+    const atualizarCamposDependentesMamas = () => {
+        const dependencias = {
+            autoexame_mamas: 'frequencia_autoexame',
+            mamografia: 'ano_mamografia',
+        };
+
+        for (const [nomePergunta, nomeCampo] of Object.entries(dependencias)) {
+            const pergunta = formulario.querySelector(
+                `[data-clinico="${nomePergunta}"]`
+            );
+
+            const campo = formulario.querySelector(
+                `[data-clinico="${nomeCampo}"]`
+            );
+
+            if (!pergunta || !campo) continue;
+
+            const respostaSim = pergunta.value === 'Sim';
+
+            campo.disabled = !respostaSim;
+
+            if (!respostaSim) {
+                campo.value = '';
+                campo.blur();
+            }
+        }
+    };
+
+    const atualizarCamposDependentesExames = () => {
+        const dependencias = {
+            descricao_secrecao: {
+                grupo: 'secrecao_alterada',
+                opcao: 'Presença de secreção alterada',
+            },
+            descricao_sinal_dst: {
+                grupo: 'sinal_dst',
+                opcao: 'Sinal de DST',
+            },
+        };
+
+        for (const [nomeCampo, dependencia] of Object.entries(dependencias)) {
+            const campo = formulario.querySelector(
+                `[data-clinico="${nomeCampo}"]`
+            );
+
+            const marcado = [
+                ...formulario.querySelectorAll(
+                    `[data-clinico-multiple="${dependencia.grupo}"]`
+                ),
+            ].some((checkbox) =>
+                checkbox.value === dependencia.opcao && checkbox.checked
+            );
+
+            if (campo) {
+                campo.disabled = !marcado;
+
+                if (!marcado) {
+                    campo.value = '';
+                }
+            }
+        }
+    };
+
+    formulario?.addEventListener('change', (evento) => {
+        if (evento.target.matches('[data-clinico="aborto"]')) {
+            atualizarCampoAbortos();
+        }
+
+        if (evento.target.matches(
+            '[data-clinico="autoexame_mamas"], [data-clinico="mamografia"]'
+        )) {
+            atualizarCamposDependentesMamas();
+        }
+
+        atualizarDestaqueTodosCampos();
+    });
+
     const carregar = async () => {
         $('erro-fichas').hidden = true;
         try {
@@ -111,6 +316,13 @@ if (usuario) {
             if (cadastro) {
                 if (!paciente.ativo) {
                     throw new Error('Reative a paciente antes de cadastrar uma ficha.');
+                }
+                if (!editarId) {
+                    const agora = new Date();
+                    const pad = (n) => String(n).padStart(2, '0');
+
+                    $('data-atendimento').value =
+                        `${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}T${pad(agora.getHours())}:${pad(agora.getMinutes())}`;
                 }
                 if (editarId) {
                     try {
@@ -130,12 +342,26 @@ if (usuario) {
                             const valor = clinicos[campo.dataset.clinico];
                             campo.value = valor !== null && valor !== undefined ? valor : '';
                         });
+                        // Recupera as opções múltiplas selecionadas anteriormente.
+                        formulario.querySelectorAll('[data-clinico-multiple]').forEach((campo) => {
+                            const selecionados = clinicos[campo.dataset.clinicoMultiple] || [];
+
+                            campo.checked = Array.isArray(selecionados)
+                                && selecionados.includes(campo.value);
+                        });
                     } catch (erro) {
                         mostrarErro(erro);
                         return;
                     }
                 }
                 formulario.hidden = false;
+                atualizarCampoAbortos();
+                atualizarCamposDependentesMamas();
+                atualizarCamposDependentesSaude();
+                atualizarCamposDependentesExames();
+
+                // Registra os valores originais após carregar a ficha.
+                registrarValoresIniciais();
             } else {
                 $('criar-ficha').hidden = !paciente.ativo;
                 await carregarFichas();
@@ -149,6 +375,20 @@ if (usuario) {
     $('tentar-fichas').addEventListener('click', (evento) => desabilitarEnquanto(evento.currentTarget, carregar));
 
     if (cadastro) {
+        formulario.addEventListener('change', (evento) => {
+            if (evento.target.matches('[data-clinico-multiple="habitos_saude"]')) {
+                atualizarCamposDependentesSaude();
+            }
+            if (
+                evento.target.matches(
+                    '[data-clinico-multiple="secrecao_alterada"], [data-clinico-multiple="sinal_dst"]'
+                )
+            ) {
+                atualizarCamposDependentesExames();
+            }
+            atualizarDestaqueTodosCampos();
+        });
+
         const preferencias = $('preferencias-ficha');
         const opcaoSecaoUnica = $('preferencia-secao-unica');
         opcaoSecaoUnica.checked = secaoUnica;
@@ -173,15 +413,41 @@ if (usuario) {
                 try {
                     const endpoint = editarId ? `/fichas/${encodeURIComponent(editarId)}` : `${caminho}/fichas`;
                     const metodo = editarId ? 'PUT' : 'POST';
+                    const dadosClinicos = Object.fromEntries(
+                        [...formulario.querySelectorAll('[data-clinico]')].map((campo) => [
+                            campo.dataset.clinico,
+                            campo.value.trim() === ''
+                                ? null
+                                : campo.type === 'number'
+                                    ? Number(campo.value)
+                                    : campo.value.trim(),
+                        ])
+                    );
+
+                    // Agrupa as caixas marcadas em arrays.
+                    formulario.querySelectorAll('[data-clinico-multiple]').forEach((campo) => {
+                        const chave = campo.dataset.clinicoMultiple;
+
+                        if (!dadosClinicos[chave]) {
+                            dadosClinicos[chave] = [];
+                        }
+
+                        if (campo.checked) {
+                            dadosClinicos[chave].push(campo.value);
+                        }
+                    });
                     await api(endpoint, {
                         method: metodo,
                         body: {
                             data_atendimento: new Date($('data-atendimento').value).toISOString(),
                             observacoes: $('observacoes').value.trim() || null,
+                            /*
                             dados_clinicos: Object.fromEntries([...formulario.querySelectorAll('[data-clinico]')].map((campo) => [
                                 campo.dataset.clinico,
                                 campo.value.trim() === '' ? null : campo.type === 'number' ? Number(campo.value) : campo.value.trim(),
                             ])),
+                            */
+                            dados_clinicos: dadosClinicos,
                         },
                     });
                     window.location.assign(`${pagina.dataset.lista}?${editarId ? 'editada=1' : 'salva=1'}`);
