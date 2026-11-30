@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Pacientes · Projeto PAP')
-@section('cargos', 'secretario,admin')
+@section('cargos', 'secretario,medico,academico,admin')
 
 @push('scripts')
     @vite('resources/js/pages/pacientes.js')
@@ -14,7 +14,7 @@
             <p class="mt-1 text-base md:text-lg">Cadastro, edição e ocultação de pacientes.</p>
         </div>
 
-        <button type="button" id="botao-nova"
+        <button type="button" id="botao-nova" data-so-cargos="secretario,admin" hidden
                 class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-pap px-4 font-heading text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-pap-escuro hover:shadow-md active:translate-y-0 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-pap focus-visible:ring-offset-2 md:text-lg">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true">
                 <path d="M12 4v16M4 12h16" />
@@ -74,11 +74,12 @@
             <thead class="bg-pap font-heading text-base text-white md:text-lg">
                 <tr>
                     <th scope="col" class="h-12 px-3 font-bold md:hidden">Informações</th>
-                    <th scope="col" class="hidden h-12 w-[32%] px-3 font-bold md:table-cell">Nome</th>
-                    <th scope="col" class="hidden h-12 w-[24%] px-3 font-bold md:table-cell">CPF</th>
-                    <th scope="col" class="hidden h-12 w-[16%] px-3 font-bold md:table-cell">Nascimento</th>
-                    <th scope="col" class="h-12 w-24 px-2 font-bold md:w-[14%]">Status</th>
-                    <th scope="col" class="h-12 w-20 px-2 font-bold md:w-[14%]">Ações</th>
+                    <th scope="col" class="hidden h-12 w-[24%] px-3 font-bold md:table-cell">Nome</th>
+                    <th scope="col" class="hidden h-12 w-[15%] px-2 font-bold md:table-cell text-center">Fichas</th>
+                    <th scope="col" class="hidden h-12 w-[18%] px-3 font-bold md:table-cell">CPF</th>
+                    <th scope="col" class="hidden h-12 w-[14%] px-3 font-bold md:table-cell">Nascimento</th>
+                    <th scope="col" class="h-12 w-24 px-2 font-bold md:w-[11%]">Status</th>
+                    <th scope="col" class="h-12 w-32 px-2 font-bold md:w-[18%]">Ações</th>
                 </tr>
             </thead>
             <tbody id="corpo-tabela" class="text-center text-base"></tbody>
@@ -110,32 +111,52 @@
         <tr class="border-b-2 border-campo last:border-b-0">
             <td class="px-3 py-3 md:hidden">
                 <span class="block font-semibold" data-campo="nome"></span>
-                <span class="block" data-campo="cpf"></span>
-                <span class="block" data-campo="nascimento"></span>
+                <span class="block text-sm text-black/70" data-campo="cpf"></span>
+                <span class="block text-sm text-black/70" data-campo="nascimento"></span>
+                <div class="mt-2">
+                    @include('patients._fichas')
+                </div>
             </td>
-            <td class="hidden truncate px-3 py-4 md:table-cell" data-campo="nome"></td>
+            <td class="hidden px-3 py-4 md:table-cell">
+                <span class="block truncate font-semibold" data-campo="nome"></span>
+            </td>
+            <td class="hidden px-2 py-3 md:table-cell text-center">
+                @include('patients._fichas')
+            </td>
             <td class="hidden px-3 py-4 md:table-cell" data-campo="cpf"></td>
             <td class="hidden px-3 py-4 md:table-cell" data-campo="nascimento"></td>
             <td class="px-2 py-3">
                 <span data-campo="status" class="inline-flex rounded-full border px-3 py-0.5 text-sm md:text-base"></span>
             </td>
             <td class="px-2 py-3">
-                <button type="button" data-acao="menu" aria-haspopup="menu" aria-expanded="false"
-                        class="inline-flex h-11 w-14 items-center justify-center rounded-full transition hover:bg-pap-fundo active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-pap">
-                    <span class="inline-flex h-7 w-11 items-center justify-center rounded-full border-2 border-pap/60 text-pap">
-                        <svg class="h-4 w-4" viewBox="0 0 24 6" fill="currentColor" aria-hidden="true">
-                            <circle cx="3" cy="3" r="3" /><circle cx="12" cy="3" r="3" /><circle cx="21" cy="3" r="3" />
+                <div class="flex items-center justify-center gap-1.5">
+                    <a data-criar-ficha data-url="{{ route('fichas.create', ['paciente' => '__PACIENTE__'], false) }}"
+                       title="Criar nova ficha clínica"
+                       class="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl bg-pap px-2.5 py-1 text-xs font-heading font-bold text-white shadow-xs transition hover:bg-pap-escuro hover:shadow-sm active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-pap">
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+                            <path d="M12 4v16M4 12h16" />
                         </svg>
-                    </span>
-                </button>
+                        <span>Criar ficha</span>
+                    </a>
+                    <button type="button" data-acao="menu" aria-haspopup="menu" aria-expanded="false"
+                            class="inline-flex h-9 w-10 items-center justify-center rounded-xl transition hover:bg-pap-fundo active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-pap">
+                        <span class="inline-flex h-7 w-8 items-center justify-center rounded-lg border border-pap/50 text-pap">
+                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 6" fill="currentColor" aria-hidden="true">
+                                <circle cx="3" cy="3" r="3" /><circle cx="12" cy="3" r="3" /><circle cx="21" cy="3" r="3" />
+                            </svg>
+                        </span>
+                    </button>
+                </div>
             </td>
         </tr>
     </template>
 
     <div id="menu-acoes" role="menu" aria-label="Ações da paciente" hidden
-         class="fixed z-40 flex w-36 flex-col items-center gap-1 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-black/5">
+         class="fixed z-40 flex w-44 flex-col items-center gap-1 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-black/5">
         <button type="button" role="menuitem" data-item="editar"
                 class="min-h-10 w-full rounded-lg px-3 text-base transition hover:bg-pap-fundo focus:bg-pap-fundo focus:outline-none">Editar</button>
+        <button type="button" role="menuitem" data-item="reenviar"
+                class="min-h-10 w-full rounded-lg px-3 text-base transition hover:bg-pap-fundo focus:bg-pap-fundo focus:outline-none">Reenviar senha</button>
         <button type="button" role="menuitem" data-item="alternar"
                 class="min-h-10 w-full rounded-lg px-3 text-base transition hover:bg-pap-fundo focus:bg-pap-fundo focus:outline-none">Ocultar</button>
         <button type="button" role="menuitem" data-item="excluir"
@@ -148,10 +169,14 @@
         <p class="mt-3 text-base leading-snug">
             <span id="nome-exclusao" class="font-semibold"></span> some de todas as listas e não pode mais entrar no sistema.
         </p>
+        <label for="confirmacao-nome" class="mt-4 block font-heading text-sm font-bold">Digite o nome completo da paciente para confirmar</label>
+        <input id="confirmacao-nome" type="text" autocomplete="off" aria-describedby="erro-confirmacao-nome"
+               class="mt-2 min-h-11 w-full rounded-xl border-2 border-black/10 bg-campo px-3 focus:border-pap focus:outline-none aria-invalid:border-perigo">
+        <p id="erro-confirmacao-nome" role="alert" class="mt-2 text-sm text-perigo" hidden></p>
         <div class="mt-6 flex justify-end gap-3">
             <button type="button" data-fechar
                     class="min-h-11 rounded-xl px-4 font-heading font-bold text-tinta transition hover:bg-campo active:scale-[0.98]">Cancelar</button>
-            <button type="button" id="botao-confirmar-exclusao"
+            <button type="button" id="botao-confirmar-exclusao" disabled
                     class="min-h-11 rounded-xl bg-perigo px-4 font-heading font-bold text-white transition hover:brightness-90 active:scale-[0.98] disabled:opacity-70">Excluir</button>
         </div>
     </dialog>

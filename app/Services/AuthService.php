@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Mail\SenhaAlteradaMail;
 use App\Models\Paciente;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
@@ -63,6 +65,17 @@ class AuthService
             }
 
             Auth::guard('sanctum')->forgetUser();
+
+            if (! empty($usuario->email)) {
+                $nome = $usuario instanceof User
+                    ? ($usuario->nome ?? $usuario->alias)
+                    : ($usuario->dadosPessoais?->nome ?? null);
+
+                Mail::to($usuario->email)->queue(new SenhaAlteradaMail(
+                    nome: $nome,
+                    isPaciente: $usuario instanceof Paciente,
+                ));
+            }
 
             return $usuario->createToken('usuario')->plainTextToken;
         });

@@ -14,18 +14,18 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id('id_usuario');
             $table->string('senha')->nullable();
-            $table->enum('cargo',['medico','enfermeiro','secretario','admin']);
+            $table->enum('cargo', ['medico', 'enfermeiro', 'secretario', 'admin', 'academico']);
             $table->string('alias', 11);
             $table->string('email', 30);
-            $table->boolean('first_login')->default(TRUE);
-            $table->boolean('ativo')->default(TRUE);
+            $table->boolean('first_login')->default(true);
+            $table->boolean('ativo')->default(true);
             $table->timestamps();
             $table->softDeletes();
         });
     }
 
     /**
-    * Reverse the migrations.
+     * Reverse the migrations.
      */
     public function down(): void
     {

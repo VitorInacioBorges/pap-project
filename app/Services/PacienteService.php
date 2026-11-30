@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Mail\SenhaTemporariaPaciente;
 use App\Models\Paciente;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class PacienteService
 {
@@ -16,6 +19,7 @@ class PacienteService
         $query = Paciente::query()
             ->select('pacientes.*')
             ->with('dadosPessoais')
+            ->withCount('fichas')
             ->where('pacientes.hard_deleted', false);
 
         $ativos = in_array('ativos', $status, true);
@@ -58,7 +62,7 @@ class PacienteService
 
     public function buscar(Paciente $paciente): Paciente
     {
-        return $paciente->load('dadosPessoais');
+        return $paciente->load('dadosPessoais')->loadCount('fichas');
     }
 
     /**
@@ -72,6 +76,10 @@ class PacienteService
                 $codigoPaciente = 'PA-'.fake()->regexify('[A-Za-z0-9]{8}');
             } while (Paciente::withTrashed()->where('codigo_paciente', $codigoPaciente)->exists());
 
+            $senhaTemporaria = ! empty($dados['senha']) ? $dados['senha'] : Str::password(12);
+            $dados['senha'] = $senhaTemporaria;
+            $dados['first_login'] = true;
+
             $paciente = new Paciente($dados);
             $paciente->codigo_paciente = $codigoPaciente;
             $paciente->save();
@@ -79,6 +87,8 @@ class PacienteService
             if ($dadosPessoais !== null) {
                 $paciente->dadosPessoais()->create($dadosPessoais);
             }
+
+            Mail::to($paciente->email)->queue(new SenhaTemporariaPaciente($paciente->email, $senhaTemporaria));
 
             return $paciente->load('dadosPessoais');
         });
@@ -98,6 +108,17 @@ class PacienteService
             }
 
             return $paciente->load('dadosPessoais');
+        });
+    }
+
+    public function reenviarSenha(Paciente $paciente): void
+    {
+        DB::transaction(function () use ($paciente) {
+            $paciente = Paciente::query()->lockForUpdate()->findOrFail($paciente->getKey());
+            $senha = Str::password(12);
+            $paciente->update(['senha' => $senha, 'first_login' => true]);
+            $paciente->tokens()->delete();
+            Mail::to($paciente->email)->queue(new SenhaTemporariaPaciente($paciente->email, $senha));
         });
     }
 

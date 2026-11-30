@@ -15,6 +15,7 @@ const ROTULOS_CARGO = {
     medico: 'Médico(a)',
     enfermeiro: 'Enfermeiro(a)',
     admin: 'Administrador(a)',
+    academico: 'Acadêmico(a)',
 };
 
 export class ErroValidacao extends Error {

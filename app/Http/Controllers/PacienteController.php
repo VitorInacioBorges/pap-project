@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HistoricoAcao;
 use App\Models\Paciente;
 use App\Services\PacienteService;
 use App\Support\OpcoesPaciente;
@@ -42,14 +43,31 @@ class PacienteController extends Controller
 
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255', $this->unico('email')],
-            'senha' => ['required', 'string', 'min:8', 'max:255'],
-            'cpf' => ['required', 'string', 'regex:'.OpcoesPaciente::FORMATO_CPF, $this->cpfLivre()],
+            'senha' => ['nullable', 'string', 'min:8', 'max:255'],
+            'cpf' => ['bail', 'required', 'string', $this->validarCpf()],
             ...$this->regrasDadosPessoais($request, false),
         ]);
 
         $dadosPessoais = Arr::pull($validated, 'dados_pessoais');
 
-        return response()->json($service->criar($validated, $dadosPessoais), 201);
+        $paciente = $service->criar($validated, $dadosPessoais);
+        $usuarioNome = $request->user()?->nome ?? $request->user()?->alias ?? 'Colaborador';
+        $nomePaciente = $paciente->dadosPessoais?->nome ?? $paciente->email;
+
+        HistoricoAcao::registrar(
+            'cadastrar_paciente',
+            "{$usuarioNome} cadastrou a paciente {$nomePaciente} (CPF {$paciente->cpf})",
+            'paciente',
+            $paciente->id_paciente,
+            [
+                'paciente_id' => $paciente->id_paciente,
+                'paciente_nome' => $nomePaciente,
+                'paciente_cpf' => $paciente->cpf,
+            ],
+            $request->user()
+        );
+
+        return response()->json($paciente, 201);
     }
 
     public function update(Request $request, Paciente $paciente, PacienteService $service): JsonResponse
@@ -67,34 +85,118 @@ class PacienteController extends Controller
             'senha' => ['sometimes', 'required', 'string', 'min:8', 'max:255'],
             'cpf' => [
                 'sometimes',
+                'bail',
                 'required',
                 'string',
-                'regex:'.OpcoesPaciente::FORMATO_CPF,
-                $this->cpfLivre($paciente),
+                $this->validarCpf($paciente),
             ],
             ...$this->regrasDadosPessoais($request, $paciente->dadosPessoais()->exists()),
         ]);
 
         $dadosPessoais = Arr::pull($validated, 'dados_pessoais');
 
-        return response()->json($service->atualizar($paciente, $validated, $dadosPessoais));
+        $resultado = $service->atualizar($paciente, $validated, $dadosPessoais);
+        $usuarioNome = $request->user()?->nome ?? $request->user()?->alias ?? 'Colaborador';
+        $nomePaciente = $resultado->dadosPessoais?->nome ?? $resultado->email;
+
+        HistoricoAcao::registrar(
+            'editar_paciente',
+            "{$usuarioNome} editou os dados da paciente {$nomePaciente}",
+            'paciente',
+            $paciente->id_paciente,
+            [
+                'paciente_id' => $paciente->id_paciente,
+                'paciente_nome' => $nomePaciente,
+            ],
+            $request->user()
+        );
+
+        return response()->json($resultado);
     }
 
-    public function destroy(Paciente $paciente, PacienteService $service): Response
+    public function reenviarSenha(Paciente $paciente, PacienteService $service): JsonResponse
     {
+        $service->reenviarSenha($paciente);
+
+        $usuarioNome = request()->user()?->nome ?? request()->user()?->alias ?? 'Colaborador';
+        $nomePaciente = $paciente->dadosPessoais?->nome ?? $paciente->email;
+
+        HistoricoAcao::registrar(
+            'reenviar_senha',
+            "{$usuarioNome} reenviou nova senha temporária para a paciente {$nomePaciente} ({$paciente->email})",
+            'paciente',
+            $paciente->id_paciente,
+            [
+                'paciente_id' => $paciente->id_paciente,
+                'paciente_nome' => $nomePaciente,
+                'paciente_email' => $paciente->email,
+            ],
+            request()->user()
+        );
+
+        return response()->json(['message' => 'Nova senha temporária colocada na fila de envio para '.$paciente->email.'. A troca será obrigatória no próximo acesso.']);
+    }
+
+    public function destroy(Request $request, Paciente $paciente, PacienteService $service): Response
+    {
+        $usuarioNome = $request->user()?->nome ?? $request->user()?->alias ?? 'Colaborador';
+        $nomePaciente = $paciente->dadosPessoais?->nome ?? $paciente->email;
+
+        HistoricoAcao::registrar(
+            'desativar_paciente',
+            "{$usuarioNome} desativou/ocultou a paciente {$nomePaciente}",
+            'paciente',
+            $paciente->id_paciente,
+            ['paciente_id' => $paciente->id_paciente, 'paciente_nome' => $nomePaciente],
+            $request->user()
+        );
+
         $service->excluir($paciente);
 
         return response()->noContent();
     }
 
-    public function reativar(Paciente $paciente, PacienteService $service): JsonResponse
+    public function reativar(Request $request, Paciente $paciente, PacienteService $service): JsonResponse
     {
-        return response()->json($service->reativar($paciente));
+        $resultado = $service->reativar($paciente);
+        $usuarioNome = $request->user()?->nome ?? $request->user()?->alias ?? 'Colaborador';
+        $nomePaciente = $paciente->dadosPessoais?->nome ?? $paciente->email;
+
+        HistoricoAcao::registrar(
+            'reativar_paciente',
+            "{$usuarioNome} reativou o acesso da paciente {$nomePaciente}",
+            'paciente',
+            $paciente->id_paciente,
+            ['paciente_id' => $paciente->id_paciente, 'paciente_nome' => $nomePaciente],
+            $request->user()
+        );
+
+        return response()->json($resultado);
     }
 
-    public function excluir(Paciente $paciente, PacienteService $service): Response
+    public function excluir(Request $request, Paciente $paciente, PacienteService $service): Response
     {
+        $nome = trim((string) $paciente->dadosPessoais?->nome);
+        $request->validate([
+            'confirmacao_nome' => ['required', 'string', Rule::in($nome === '' ? [] : [$nome])],
+        ], [
+            'confirmacao_nome.required' => 'Digite o nome completo da paciente para confirmar a exclusão.',
+            'confirmacao_nome.in' => $nome === ''
+                ? 'Cadastre o nome completo da paciente antes de excluí-la.'
+                : 'O nome informado não corresponde ao nome completo da paciente.',
+        ]);
+
         $service->excluirDefinitivo($paciente);
+        $usuarioNome = $request->user()?->nome ?? $request->user()?->alias ?? 'Colaborador';
+
+        HistoricoAcao::registrar(
+            'excluir_paciente',
+            "{$usuarioNome} excluiu definitivamente a paciente {$nome}",
+            'paciente',
+            $paciente->id_paciente,
+            ['paciente_id' => $paciente->id_paciente, 'paciente_nome' => $nome],
+            $request->user()
+        );
 
         return response()->noContent();
     }
@@ -129,9 +231,15 @@ class PacienteController extends Controller
     /**
      * Compara só os dígitos, porque cadastros antigos podem ter o CPF sem máscara.
      */
-    private function cpfLivre(?Paciente $ignorar = null): Closure
+    private function validarCpf(?Paciente $ignorar = null): Closure
     {
         return function (string $atributo, mixed $valor, Closure $falhar) use ($ignorar) {
+            if (! OpcoesPaciente::cpfValido($valor)) {
+                $falhar('CPF inválido. Confira os números informados.');
+
+                return;
+            }
+
             $digitos = preg_replace('/\D/', '', (string) $valor);
 
             $emUso = Paciente::withTrashed()
