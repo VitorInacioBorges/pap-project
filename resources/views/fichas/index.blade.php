@@ -122,6 +122,7 @@
                 <dl data-dados-clinicos class="grid gap-4 sm:grid-cols-2">
                     @foreach (\App\Support\CamposAnamnese::SECOES as $titulo => $campos)
                         @foreach ($campos as $nome => [$rotulo, $tipo])
+                            @continue($tipo === 'boolean')
                             <div data-item-clinico="{{ $nome }}" class="rounded-lg bg-campo/20 p-3">
                                 <dt class="text-xs font-bold uppercase tracking-wider text-black/50">{{ $rotulo }}</dt>
                                 <dd class="mt-1 whitespace-pre-wrap break-words font-semibold text-tinta" data-valor-clinico="{{ $nome }}"></dd>

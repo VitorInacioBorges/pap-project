@@ -149,6 +149,28 @@ it('grava a anamnese estruturada e permite consultar todos os campos', function 
         ->assertJsonPath('data.0.dados_clinicos', $clinicos);
 });
 
+it('grava os lados das mamas alteradas como booleanos', function () {
+    entrarComo('medico');
+    $paciente = novaPaciente();
+    $clinicos = [
+        'queixa_principal' => 'Rotina', 'historia_atual' => 'Sem queixas.',
+        'exame_mamas_resultado' => 'Alterada',
+        'right_mama_altered' => true, 'left_mama_altered' => false,
+    ];
+    $resposta = $this->postJson("/api/pacientes/{$paciente->getKey()}/fichas", [
+        'data_atendimento' => '2026-11-14T13:30:00.000Z', 'dados_clinicos' => $clinicos,
+    ])->assertCreated();
+    expect(Anamnese::findOrFail($resposta->json('id'))->dados_clinicos)->toBe($clinicos);
+});
+
+it('nao lista os lados das mamas como texto nas consultas', function () {
+    foreach (['/pacientes/123/fichas', '/fichas'] as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+        expect($html)->not->toContain('data-item-clinico="right_mama_altered"')
+            ->and($html)->not->toContain('data-item-clinico="left_mama_altered"');
+    }
+});
+
 it('valida campos clinicos antes de salvar com 422', function (array $clinicos, string $campo) {
     entrarComo('admin');
     $paciente = novaPaciente();
@@ -166,6 +188,9 @@ it('valida campos clinicos antes de salvar com 422', function (array $clinicos, 
     'gestacoes fracionarias' => [['gestacoes' => 1.5], 'dados_clinicos.gestacoes'],
     'data invalida' => [['ultima_menstruacao' => '2026-02-30'], 'dados_clinicos.ultima_menstruacao'],
     'texto longo' => [['alergias' => str_repeat('a', 10001)], 'dados_clinicos.alergias'],
+    'mama em texto' => [['right_mama_altered' => 'sim'], 'dados_clinicos.right_mama_altered'],
+    'mama numerica' => [['left_mama_altered' => 1], 'dados_clinicos.left_mama_altered'],
+    'mama em texto numerico' => [['left_mama_altered' => '1'], 'dados_clinicos.left_mama_altered'],
 ]);
 
 it('medico consulta e altera dados de pacientes mas nao cadastra nem exclui', function () {
@@ -230,7 +255,8 @@ it('organiza a anamnese em categorias mantendo cada campo uma unica vez', functi
     preg_match_all('/data-clinico-multiple="([^"]+)"/', $resposta->getContent(), $opcoesMultiplas);
     $campos = array_merge(...array_values(CamposAnamnese::SECOES));
     $multiplosEsperados = array_keys(array_filter($campos, fn (array $campo) => $campo[1] === 'multiselect'));
-    $simplesEsperados = array_values(array_diff(array_keys($campos), $multiplosEsperados));
+    $booleanos = array_keys(array_filter($campos, fn (array $campo) => $campo[1] === 'boolean'));
+    $simplesEsperados = array_values(array_diff(array_keys($campos), $multiplosEsperados, $booleanos));
 
     expect($camposSimples[1])->toEqualCanonicalizing($simplesEsperados);
     expect(array_values(array_unique($opcoesMultiplas[1])))->toEqualCanonicalizing($multiplosEsperados);

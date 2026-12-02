@@ -135,6 +135,7 @@
                                                     $largura = 'ficha-campo--meia';
                                                 }
                                             @endphp
+                                            @continue($tipo === 'boolean')
                                             <div class="ficha-campo min-w-0 {{ $largura }}">
                                                 <label for="clinico-{{ $nome }}" class="ficha-rotulo flex items-end gap-1 font-heading text-sm font-bold leading-snug">{{ $rotulo }} @if ($obrigatorio)<span class="text-perigo">*</span>@endif</label>
                                                 @if ($tipo === 'textarea')
@@ -406,6 +407,7 @@
 
                                     <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         @foreach ($campos as $nome => [$rotulo, $tipo])
+                                            @continue($tipo === 'boolean')
                                             <div
                                                 data-item-clinico="{{ $nome }}"
                                                 data-tipo-clinico="{{ $tipo }}"
