@@ -163,9 +163,12 @@ if (usuario) {
                 }
             });
 
+            mostrarMapaMamasLeitura(item, ficha.dados_clinicos);
+
             item.querySelectorAll('[data-secao-clinica]').forEach((secao) => {
                 const campos = secao.querySelectorAll('[data-item-clinico]');
-                secao.hidden = !Array.from(campos).some((campo) => !campo.hidden);
+                secao.hidden = !Array.from(campos).some((campo) => !campo.hidden)
+                    && !secao.querySelector('[data-mapa-mamas]:not([hidden])');
             });
 
             item.querySelector('[data-legado]').hidden = Boolean(ficha.dados_clinicos);
