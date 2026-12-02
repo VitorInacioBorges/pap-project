@@ -58,16 +58,18 @@ export function ligarMapaMamasFormulario(formulario) {
         pintarMapaMamas(mapa, Object.fromEntries(LADOS.map((lado) => [lado, caixas[lado].checked])));
     };
 
-    const atualizarTravas = () => {
+    // limpar = false ao carregar uma ficha gravada: trava sem apagar o que já estava salvo.
+    const atualizarTravas = ({ limpar = true } = {}) => {
         const normal = resultado?.value === 'Normal';
+        const apagar = normal && limpar;
 
         for (const caixa of [...Object.values(caixas), ...alteracoes]) {
-            if (normal) caixa.checked = false;
+            if (apagar) caixa.checked = false;
             caixa.disabled = normal;
         }
 
         if (descricao) {
-            if (normal) descricao.value = '';
+            if (apagar) descricao.value = '';
             descricao.disabled = normal;
         }
 
@@ -93,7 +95,7 @@ export function ligarMapaMamasFormulario(formulario) {
         });
     }
 
-    resultado?.addEventListener('change', atualizarTravas);
+    resultado?.addEventListener('change', () => atualizarTravas());
 
     return {
         ler: () => ({

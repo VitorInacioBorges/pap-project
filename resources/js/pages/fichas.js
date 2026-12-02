@@ -363,7 +363,7 @@ if (usuario) {
                 formulario.hidden = false;
                 atualizarCampoAbortos();
                 atualizarCamposDependentesMamas();
-                mapaMamas?.atualizarTravas();
+                mapaMamas?.atualizarTravas({ limpar: false });
                 atualizarCamposDependentesSaude();
                 atualizarCamposDependentesExames();
 
