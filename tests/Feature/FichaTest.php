@@ -226,12 +226,15 @@ it('academico e medico podem cadastrar e alterar fichas de anamnese', function (
 
 it('organiza a anamnese em categorias mantendo cada campo uma unica vez', function () {
     $resposta = $this->get('/pacientes/123/fichas/criar')->assertOk();
-    preg_match_all('/data-clinico="([^"]+)"/', $resposta->getContent(), $camposRenderizados);
-    $camposEsperados = array_keys(array_merge(...array_values(CamposAnamnese::SECOES)));
-    expect($camposRenderizados[1])->toHaveCount(count($camposEsperados));
-    expect(array_diff($camposEsperados, $camposRenderizados[1]))->toBeEmpty();
-    expect(array_unique($camposRenderizados[1]))->toHaveCount(count($camposEsperados));
-    $resposta->assertSee('Ciclo menstrual e climatério')
+    preg_match_all('/data-clinico="([^"]+)"/', $resposta->getContent(), $camposSimples);
+    preg_match_all('/data-clinico-multiple="([^"]+)"/', $resposta->getContent(), $opcoesMultiplas);
+    $campos = array_merge(...array_values(CamposAnamnese::SECOES));
+    $multiplosEsperados = array_keys(array_filter($campos, fn (array $campo) => $campo[1] === 'multiselect'));
+    $simplesEsperados = array_values(array_diff(array_keys($campos), $multiplosEsperados));
+
+    expect($camposSimples[1])->toEqualCanonicalizing($simplesEsperados);
+    expect(array_values(array_unique($opcoesMultiplas[1])))->toEqualCanonicalizing($multiplosEsperados);
+    $resposta->assertSee('Ciclo menstrual')
         ->assertSee('Histórico obstétrico')
         ->assertSee('Medidas corporais');
 });
