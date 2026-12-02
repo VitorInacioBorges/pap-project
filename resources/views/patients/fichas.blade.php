@@ -118,9 +118,13 @@
                                     @if (count(\App\Support\CamposAnamnese::CATEGORIAS[$titulo]) > 1)
                                         <legend class="px-2 font-heading text-sm font-bold text-pap-escuro">{{ $categoria }}</legend>
                                     @endif
+                                    @if ($categoria === 'Avaliação das mamas')
+                                        <div class="mapa-mamas-grade">
+                                            @include('patients._mapa-mamas', ['modo' => 'edicao'])
+                                    @endif
                                     <div class="ficha-categoria-campos
                                         {{ $compactos ? 'ficha-categoria-campos--compactos' : '' }}
-                                        {{ $titulo === 'Queixas ginecológicas' && $categoria === 'Detalhamento das queixas' ? 'ficha-categoria-campos--coluna' : '' }}
+                                        {{ ($titulo === 'Queixas ginecológicas' && $categoria === 'Detalhamento das queixas') || $categoria === 'Avaliação das mamas' ? 'ficha-categoria-campos--coluna' : '' }}
                                         {{ $titulo === 'Método contraceptivo' ? 'ficha-categoria-campos--contraceptivo' : '' }}
                                         {{ $titulo === 'Saúde das mamas' && $categoria === 'Hábitos de saúde' ? 'ficha-categoria-campos--saude-mamas' : '' }}">
                                         @foreach ($nomes as $nome)
@@ -325,10 +329,16 @@
                                                         aria-describedby="erro-clinico-{{ $nome }}"
                                                         class="mt-2 block h-11 w-full rounded-xl border-2 border-black/10 bg-white px-3 focus:border-pap focus:outline-none aria-invalid:border-perigo disabled:cursor-not-allowed disabled:bg-gray-100 disabled:caret-transparent disabled:opacity-70">
                                                 @endif
+                                                @if ($nome === 'exame_mamas_resultado')
+                                                    <p data-aviso-mamas-normal class="mt-1 text-sm text-black/60" hidden>Com o resultado "Normal", as mamas e as alterações ficam desmarcadas.</p>
+                                                @endif
                                                 <p id="erro-clinico-{{ $nome }}" data-erro="dados_clinicos.{{ $nome }}" class="mt-1 text-sm text-perigo" hidden></p>
                                             </div>
                                         @endforeach
                                     </div>
+                                    @if ($categoria === 'Avaliação das mamas')
+                                        </div>
+                                    @endif
                                 </fieldset>
                             @endforeach
                         </div>
@@ -404,6 +414,10 @@
                                     <h3 class="mb-4 border-b border-black/10 pb-2 font-heading font-bold text-pap-escuro">
                                         {{ $titulo }}
                                     </h3>
+
+                                    @if ($titulo === 'Exame Físico das Mamas')
+                                        @include('patients._mapa-mamas', ['modo' => 'leitura', 'classe' => 'mb-4 max-w-sm'])
+                                    @endif
 
                                     <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         @foreach ($campos as $nome => [$rotulo, $tipo])

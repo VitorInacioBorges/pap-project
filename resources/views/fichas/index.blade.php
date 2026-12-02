@@ -123,6 +123,9 @@
                     @foreach (\App\Support\CamposAnamnese::SECOES as $titulo => $campos)
                         @foreach ($campos as $nome => [$rotulo, $tipo])
                             @continue($tipo === 'boolean')
+                            @if ($nome === 'exame_mamas_resultado')
+                                @include('patients._mapa-mamas', ['modo' => 'leitura', 'classe' => 'sm:col-span-2 max-w-sm'])
+                            @endif
                             <div data-item-clinico="{{ $nome }}" class="rounded-lg bg-campo/20 p-3">
                                 <dt class="text-xs font-bold uppercase tracking-wider text-black/50">{{ $rotulo }}</dt>
                                 <dd class="mt-1 whitespace-pre-wrap break-words font-semibold text-tinta" data-valor-clinico="{{ $nome }}"></dd>

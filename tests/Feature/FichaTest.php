@@ -163,6 +163,26 @@ it('grava os lados das mamas alteradas como booleanos', function () {
     expect(Anamnese::findOrFail($resposta->json('id'))->dados_clinicos)->toBe($clinicos);
 });
 
+it('mostra o desenho das mamas no formulario com o lado direito primeiro', function () {
+    $html = $this->get('/pacientes/123/fichas/criar')->assertOk()->getContent();
+    expect(substr_count($html, 'data-mapa-mamas data-modo="edicao"'))->toBe(1)
+        ->and(strpos($html, 'data-mama-lado="right"'))->toBeLessThan(strpos($html, 'data-mama-lado="left"'))
+        ->and(strpos($html, 'data-mama="right"'))->toBeLessThan(strpos($html, 'data-mama="left"'))
+        ->and($html)->toContain('Mama direita')->toContain('Mama esquerda')
+        ->toContain('Com o resultado "Normal", as mamas e as alterações ficam desmarcadas.');
+    preg_match('/<g class="mama" data-mama="right">.*?<\/g>\s*<\/g>/s', $html, $direita);
+    expect($direita[0])->toContain('>D<');
+});
+
+it('mostra o desenho das mamas em modo leitura nas duas consultas', function (string $url) {
+    $this->get($url)->assertOk()->assertSee('data-mapa-mamas data-modo="leitura"', false);
+})->with(['/pacientes/123/fichas', '/fichas']);
+
+it('desenha as mamas sem atributos id para poder repetir na pagina', function () {
+    $html = view('patients._mapa-mamas', ['modo' => 'leitura'])->render();
+    expect($html)->not->toMatch('/\sid="/');
+});
+
 it('nao lista os lados das mamas como texto nas consultas', function () {
     foreach (['/pacientes/123/fichas', '/fichas'] as $url) {
         $html = $this->get($url)->assertOk()->getContent();
