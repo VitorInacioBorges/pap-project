@@ -1,6 +1,7 @@
 import { api, desabilitarEnquanto, ErroValidacao, limparErros, mostrarErros, protegerPagina } from '../api';
 import { revelarSecao } from '../rolagem-secao';
 import { fecharOutrasSecoes, lerSecaoUnica, salvarSecaoUnica } from '../preferencias-ficha';
+import { ligarMapaMamasFormulario, mostrarMapaMamasLeitura } from '../mapa-mamas';
 
 const usuario = await protegerPagina();
 
@@ -10,6 +11,7 @@ if (usuario) {
     const cadastro = pagina.dataset.cadastro === 'true';
     const caminho = `/pacientes/${encodeURIComponent(pagina.dataset.paciente)}`;
     const formulario = $('form-ficha');
+    const mapaMamas = formulario ? ligarMapaMamasFormulario(formulario) : null;
 
     // Destaca os campos cujo valor foi alterado pelo usuário.
     const valoresIniciais = new Map();
@@ -349,6 +351,7 @@ if (usuario) {
                             campo.checked = Array.isArray(selecionados)
                                 && selecionados.includes(campo.value);
                         });
+                        mapaMamas?.preencher(clinicos);
                     } catch (erro) {
                         mostrarErro(erro);
                         return;
@@ -357,6 +360,7 @@ if (usuario) {
                 formulario.hidden = false;
                 atualizarCampoAbortos();
                 atualizarCamposDependentesMamas();
+                mapaMamas?.atualizarTravas();
                 atualizarCamposDependentesSaude();
                 atualizarCamposDependentesExames();
 
@@ -436,6 +440,7 @@ if (usuario) {
                             dadosClinicos[chave].push(campo.value);
                         }
                     });
+                    Object.assign(dadosClinicos, mapaMamas?.ler() ?? {});
                     await api(endpoint, {
                         method: metodo,
                         body: {
