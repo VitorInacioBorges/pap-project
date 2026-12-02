@@ -1,4 +1,5 @@
 import { api, desabilitarEnquanto, protegerPagina } from '../api';
+import { mostrarMapaMamasLeitura } from '../mapa-mamas';
 
 const usuario = await protegerPagina();
 
@@ -110,6 +111,8 @@ if (usuario) {
 
                     if (temValor) preenchidos++;
                 });
+
+                if (mostrarMapaMamasLeitura(document, clinicos)) preenchidos++;
 
                 const avisoLegado = $('aviso-legado');
                 if (avisoLegado) {

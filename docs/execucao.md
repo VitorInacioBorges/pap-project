@@ -115,17 +115,20 @@ php artisan migrate
 
 ### 6. Crie o primeiro administrador
 
-O projeto ainda não tem um seeder para o primeiro usuário. Não use
-`php artisan db:seed`: o `DatabaseSeeder` atual usa as colunas `name` e
-`password`, que não existem na tabela `users`.
-
-Crie o administrador pelo Tinker:
+Execute o seeder:
 
 ```bash
-php artisan tinker --execute="App\Models\User::create(['nome' => 'Administrador', 'alias' => 'admin', 'email' => 'admin@pap.local', 'senha' => 'admin12345', 'cargo' => 'admin']);"
+php artisan db:seed
 ```
 
-O modelo `User` aplica o hash na senha ao salvar. O campo `alias` aceita até
+Ele cria o administrador com a identificação `admin`, o e-mail
+`admin@pap.local` e a senha temporária `admin12345`. Se já existir um usuário
+com o alias `admin`, o seeder não cria outro nem muda a senha dele. Por isso,
+pode rodá-lo de novo sem risco.
+
+Para criar outros colaboradores, entre como admin e use a tela de
+colaboradores. Se precisar criar um à mão, use o Tinker. O modelo `User`
+aplica o hash na senha ao salvar. O campo `alias` aceita até
 11 caracteres, e o campo `email` aceita até 30. Os cargos válidos são
 `admin`, `medico`, `enfermeiro` e `secretario`. Só `secretario` (mostrado como
 "Atendente") e `admin` acessam a tela de pacientes.
@@ -286,8 +289,9 @@ php artisan test --compact tests/Feature/PacienteListagemTest.php
 - **`Altere sua senha antes de continuar.`:** o usuário ainda não trocou a
   senha do primeiro acesso. Siga o
   [primeiro acesso pelas telas](#primeiro-acesso-pelas-telas).
-- **Erro no `php artisan db:seed`:** o seeder atual não combina com a tabela
-  `users`. Crie o administrador pelo Tinker, como no passo 6.
+- **Senha `admin12345` recusada:** o administrador já trocou a senha do
+  primeiro acesso, e o seeder não muda a senha de quem já existe. Use a senha
+  nova ou peça a recuperação de senha pela tela de login.
 - **PHP sem a extensão PostgreSQL:** confira com `php -m` e habilite
   `pdo_pgsql` e `pgsql` na instalação do PHP.
 - **Erro de chave da aplicação:** execute `php artisan key:generate`.
@@ -308,5 +312,8 @@ php artisan test --compact tests/Feature/PacienteListagemTest.php
 - **Erro `Escolha uma opção válida` ao editar paciente:** o estado civil ou a
   escolaridade vieram de um cadastro antigo, fora da lista. Escolha uma opção
   da lista e salve de novo.
-- **Porta 8000 em uso:** inicie com `php artisan serve --port=8001` e acesse
+- **Porta 8000 em uso:** outro projeto, por exemplo um container Docker, já
+  ocupa a porta. Para que o servidor e o `composer run dev` usem outra porta
+  sempre, defina no `.env` `SERVER_PORT=8001` e
+  `APP_URL=http://127.0.0.1:8001`, execute `php artisan config:clear` e acesse
   <http://127.0.0.1:8001>.

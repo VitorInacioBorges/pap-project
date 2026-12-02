@@ -187,6 +187,7 @@ mesmos padrões em código novo.
   `Str::random()`.
 - `colaboradorService::atualizarColaborador()` falha quando o `PUT` não envia
   `cargo`.
-- O `DatabaseSeeder` usa colunas que não existem em `users`.
+- A `UserFactory` usa colunas que não existem em `users`, e o modelo `User`
+  não usa `HasFactory`. Nos testes, crie usuários com `User::query()->create()`.
 - As migrations não criam a tabela `cache`. Por isso, o `.env` local usa
   `CACHE_STORE=file`.

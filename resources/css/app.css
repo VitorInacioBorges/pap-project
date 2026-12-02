@@ -143,3 +143,219 @@
 .ficha-controle-alterado[type="checkbox"] {
     accent-color: #1a73e8;
 }
+/* Desenho das mamas no Exame Físico das Mamas (patients/_mapa-mamas.blade.php) */
+.mapa-mamas-grade {
+    display: grid;
+    gap: 1.75rem;
+    align-items: start;
+}
+
+@container (min-width: 40rem) {
+    .mapa-mamas-grade {
+        grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    }
+}
+
+.mapa-mamas {
+    background: #fff;
+    border: 1px solid rgb(0 0 0 / 0.1);
+    border-radius: 1rem;
+    padding: 1rem 1rem 0.875rem;
+}
+
+.mapa-mamas .torax {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    margin: 0 auto;
+}
+
+.torax .contorno {
+    fill: none;
+    stroke: var(--color-tinta);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.torax .contorno--suave {
+    opacity: 0.55;
+}
+
+.torax .umbigo {
+    fill: var(--color-tinta);
+}
+
+.torax .area {
+    fill: transparent;
+    stroke: transparent;
+    stroke-width: 1.5;
+    pointer-events: all;
+    transition: fill 0.18s, stroke 0.18s;
+}
+
+.torax .cruz {
+    fill: none;
+    stroke: var(--color-tinta);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    transition: stroke 0.18s;
+}
+
+.torax .lado-letra circle {
+    fill: var(--color-pap-fundo);
+}
+
+.torax .lado-letra text {
+    font: 700 11px var(--font-heading);
+    fill: var(--color-pap-escuro);
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.torax .mama.alterada .area {
+    fill: rgb(224 0 0 / 0.12);
+    stroke: var(--color-perigo);
+    stroke-dasharray: 4 3;
+}
+
+.torax .mama.alterada .cruz {
+    stroke: var(--color-perigo);
+    stroke-width: 2;
+}
+
+.torax .mama.alterada .lado-letra circle {
+    fill: var(--color-perigo);
+}
+
+.torax .mama.alterada .lado-letra text {
+    fill: #fff;
+}
+
+.mapa-mamas[data-modo='edicao'] .mama {
+    cursor: pointer;
+}
+
+.mapa-mamas[data-modo='edicao'] .mama:not(.alterada):hover .area {
+    fill: var(--color-pap-fundo);
+    stroke: var(--color-pap);
+}
+
+.mapa-mamas[data-modo='edicao'] .torax.bloqueado .mama {
+    cursor: not-allowed;
+}
+
+.mapa-mamas[data-modo='edicao'] .torax.bloqueado .mama:hover .area {
+    fill: transparent;
+    stroke: transparent;
+}
+
+.mapa-mamas .lados {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.625rem;
+    margin-top: 0.75rem;
+}
+
+@media (max-width: 520px) {
+    .mapa-mamas .lados {
+        grid-template-columns: 1fr;
+    }
+}
+
+.mapa-mamas .lado {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 3rem;
+    padding: 0.5rem 0.75rem;
+    border: 2px solid rgb(0 0 0 / 0.1);
+    border-radius: 0.75rem;
+    background: #fff;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s, transform 0.1s;
+}
+
+.mapa-mamas .lado > span {
+    white-space: nowrap;
+}
+
+.mapa-mamas .lado small {
+    display: block;
+    font-weight: 400;
+    font-size: 0.8125rem;
+    color: rgb(0 0 0 / 0.55);
+}
+
+.mapa-mamas .lado input {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    flex: none;
+    accent-color: var(--color-perigo);
+    cursor: inherit;
+}
+
+.mapa-mamas .lado:hover {
+    border-color: var(--color-pap);
+}
+
+.mapa-mamas .lado:active {
+    transform: translateY(1px);
+}
+
+.mapa-mamas .lado:has(input:checked) {
+    border-color: var(--color-perigo);
+    background: #fff0f0;
+    color: #a30000;
+}
+
+.mapa-mamas .lado:has(input:checked) small {
+    color: #a30000;
+}
+
+.mapa-mamas .lado:has(input:focus-visible) {
+    outline: 2px solid var(--color-pap);
+    outline-offset: 2px;
+}
+
+.mapa-mamas[data-modo='edicao'] .lado:has(input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.mapa-mamas[data-modo='edicao'] .lado:has(input:disabled):hover {
+    border-color: rgb(0 0 0 / 0.1);
+}
+
+.mapa-mamas[data-modo='leitura'] .lado {
+    cursor: default;
+}
+
+.mapa-mamas[data-modo='leitura'] .lado:hover {
+    border-color: rgb(0 0 0 / 0.1);
+}
+
+.mapa-mamas[data-modo='leitura'] .lado:has(input:checked):hover {
+    border-color: var(--color-perigo);
+}
+
+.mapa-mamas[data-modo='leitura'] .lado:active {
+    transform: none;
+}
+
+.mapa-mamas[data-modo='leitura'] .lado input {
+    appearance: none;
+    border: 2px solid rgb(0 0 0 / 0.3);
+    border-radius: 4px;
+    background: #fff;
+}
+
+.mapa-mamas[data-modo='leitura'] .lado input:checked {
+    border-color: var(--color-perigo);
+    background: var(--color-perigo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / 14px no-repeat;
+}

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia · Exame Físico das Mamas</title>
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=hind:400,500,600|montserrat:600,700" rel="stylesheet">
+<style>
+:root {
+    --pap: #009A94;
+    --pap-escuro: #007F7A;
+    --pap-fundo: #E6F4F4;
+    --campo: #F2F2F2;
+    --tinta: #1B1B18;
+    --perigo: #E00000;
+    --perigo-fundo: #FFF0F0;
+    --perigo-texto: #A30000;
+    --linha: rgb(0 0 0 / 0.1);
+    --suave: rgb(0 0 0 / 0.55);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+    margin: 0;
+    background: var(--pap-fundo);
+    color: var(--tinta);
+    font: 400 16px/1.5 'Hind', system-ui, sans-serif;
+}
+.pagina { max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px; }
+.topo { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.topo p { margin: 0 0 2px; font-size: 14px; color: var(--suave); }
+.topo h1 { margin: 0; font: 700 24px/1.2 'Montserrat', sans-serif; color: var(--pap-escuro); }
+
+.alternar { display: inline-flex; padding: 4px; gap: 4px; border-radius: 14px; background: #fff; border: 1px solid var(--linha); }
+.alternar button {
+    min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: transparent;
+    font: 600 15px 'Hind', sans-serif; color: var(--suave); cursor: pointer;
+    transition: background .15s, color .15s, transform .1s;
+}
+.alternar button:hover { color: var(--pap-escuro); background: var(--pap-fundo); }
+.alternar button:active { transform: translateY(1px); }
+.alternar button[aria-pressed="true"] { background: var(--pap); color: #fff; }
+
+.cartao { background: #fff; border-radius: 20px; padding: 8px 28px 28px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 80 78 / .06); }
+
+/* cabeçalho da seção, igual ao <summary> da ficha */
+.secao-titulo {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 56px; padding: 16px 0; border-top: 1px solid var(--linha);
+    font: 700 16px 'Montserrat', sans-serif; color: var(--pap-escuro);
+}
+.secao-titulo span { display: flex; align-items: center; gap: 12px; }
+.secao-titulo svg { width: 20px; height: 20px; }
+
+fieldset.categoria { margin: 0; min-width: 0; border: 1px solid var(--linha); border-radius: 12px; background: rgb(242 242 242 / .3); padding: 16px 20px 20px; }
+fieldset.categoria legend { padding: 0 8px; font: 700 14px 'Montserrat', sans-serif; color: var(--pap-escuro); }
+
+.grade { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 820px) { .grade { grid-template-columns: minmax(0, 1fr); } }
+
+/* desenho */
+.mapa { background: #fff; border: 1px solid var(--linha); border-radius: 16px; padding: 16px 16px 14px; }
+.mapa svg.torax { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; }
+.torax .contorno { fill: none; stroke: var(--tinta); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.torax .area { fill: transparent; stroke: transparent; stroke-width: 1.5; pointer-events: all; transition: fill .18s, stroke .18s; }
+.torax .cruz { fill: none; stroke: var(--tinta); stroke-width: 1.4; stroke-linecap: round; transition: stroke .18s; }
+.torax .lado-letra circle { fill: var(--pap-fundo); }
+.torax .lado-letra text { font: 700 11px 'Montserrat', sans-serif; fill: var(--pap-escuro); text-anchor: middle; dominant-baseline: central; }
+.torax .mama.alterada .area { fill: rgb(224 0 0 / .12); stroke: var(--perigo); stroke-dasharray: 4 3; }
+.torax .mama.alterada .cruz { stroke: var(--perigo); stroke-width: 2; }
+.torax .mama.alterada .lado-letra circle { fill: var(--perigo); }
+.torax .mama.alterada .lado-letra text { fill: #fff; }
+.editavel .torax .mama { cursor: pointer; }
+.editavel .torax .mama:not(.alterada):hover .area { fill: var(--pap-fundo); stroke: var(--pap); }
+.editavel .torax.bloqueado .mama { cursor: not-allowed; }
+.editavel .torax.bloqueado .mama:hover .area { fill: transparent; stroke: transparent; }
+
+/* checkboxes das mamas */
+.lados { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.lado {
+    display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px;
+    border: 2px solid var(--linha); border-radius: 12px; background: #fff;
+    font-weight: 600; line-height: 1.2; cursor: pointer; user-select: none;
+    transition: border-color .15s, background .15s, color .15s, transform .1s;
+}
+.lado > span { white-space: nowrap; }
+.lado input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--perigo); cursor: inherit; }
+.lado small { display: block; font-weight: 400; font-size: 13px; color: var(--suave); }
+.lado:hover { border-color: var(--pap); }
+.lado:active { transform: translateY(1px); }
+.lado:has(input:checked) { border-color: var(--perigo); background: var(--perigo-fundo); color: var(--perigo-texto); }
+.lado:has(input:checked) small { color: var(--perigo-texto); }
+.lado:has(input:focus-visible) { outline: 2px solid var(--pap); outline-offset: 2px; }
+.lado:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+.lado:has(input:disabled):hover { border-color: var(--linha); }
+.somente-leitura .lado { cursor: default; }
+.somente-leitura .lado:hover { border-color: var(--linha); }
+.somente-leitura .lado:has(input:checked):hover { border-color: var(--perigo); }
+.somente-leitura .lado:active { transform: none; }
+.somente-leitura .lado:has(input:disabled) { opacity: 1; }
+.somente-leitura .lado input { appearance: none; border: 2px solid rgb(0 0 0 / .3); border-radius: 4px; background: #fff; }
+.somente-leitura .lado input:checked {
+    border-color: var(--perigo);
+    background: var(--perigo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+
+/* campos à direita */
+.campos { display: grid; gap: 22px; }
+.rotulo { display: block; font: 700 14px/1.35 'Montserrat', sans-serif; margin-bottom: 8px; }
+select, textarea {
+    width: 100%; border: 2px solid var(--linha); border-radius: 12px; background: #fff;
+    font: 400 16px 'Hind', sans-serif; color: var(--tinta); transition: border-color .15s;
+}
+select { height: 44px; padding: 0 12px; }
+textarea { min-height: 96px; padding: 10px 12px; resize: vertical; }
+select:focus, textarea:focus { outline: none; border-color: var(--pap); }
+select:disabled, textarea:disabled { background: #F4F4F4; opacity: .7; cursor: not-allowed; }
+.opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+@media (max-width: 520px) { .opcoes, .lados { grid-template-columns: 1fr; } }
+.opcoes label { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
+.opcoes input { width: 16px; height: 16px; margin: 0; accent-color: var(--pap); }
+.opcoes:has(input:disabled) label { opacity: .5; cursor: not-allowed; }
+.aviso { margin: 8px 0 0; font-size: 14px; color: var(--suave); }
+
+/* modo consulta */
+.ficha-cab { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; padding: 20px 0 4px; }
+.ficha-cab strong { font: 700 18px 'Montserrat', sans-serif; color: var(--pap-escuro); }
+.ficha-cab span { color: var(--suave); font-size: 15px; }
+.secao-leitura { margin-top: 16px; border: 1px solid var(--linha); border-radius: 12px; padding: 16px; }
+.secao-leitura h3 { margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--linha); font: 700 16px 'Montserrat', sans-serif; color: var(--pap-escuro); }
+dl { margin: 0; display: grid; gap: 16px; }
+dt { font-size: 14px; font-weight: 500; color: var(--suave); }
+dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+dd.vazio { font-weight: 400; color: var(--suave); }
+.selo { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.selo.alterada { background: var(--perigo-fundo); color: var(--perigo-texto); }
+.selo.normal { background: var(--pap-fundo); color: var(--pap-escuro); }
+
+/* painel do banco */
+.banco { margin-top: 20px; background: #10302F; color: #D7F0EE; border-radius: 16px; padding: 16px 20px; }
+.banco h2 { margin: 0 0 8px; font: 600 13px 'Montserrat', sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #8FD3CF; }
+.banco pre { margin: 0; font: 13px/1.55 ui-monospace, 'Cascadia Code', Consolas, monospace; white-space: pre-wrap; }
+.banco .verdadeiro { color: #FF9C9C; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="pagina">
+    <div class="topo">
+        <div>
+            <p>Prévia da seção · ficha de anamnese</p>
+            <h1>Exame Físico das Mamas</h1>
+        </div>
+        <div class="alternar" role="group" aria-label="Modo da prévia">
+            <button type="button" data-modo="edicao" aria-pressed="true">Preencher ficha</button>
+            <button type="button" data-modo="consulta" aria-pressed="false">Consultar ficha</button>
+        </div>
+    </div>
+
+    <!-- MODO EDIÇÃO: como fica dentro de /pacientes/{id}/fichas/criar -->
+    <div class="cartao" id="modo-edicao">
+        <div class="secao-titulo">
+            <span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM8 12h8M12 8v8"/></svg>
+                Exame Físico das Mamas
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="transform:rotate(180deg)"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+
+        <fieldset class="categoria">
+            <legend>Avaliação das mamas</legend>
+            <div class="grade">
+                <div class="mapa editavel" data-mapa></div>
+
+                <div class="campos">
+                    <div>
+                        <label class="rotulo" for="resultado">Resultado do exame físico das mamas</label>
+                        <select id="resultado">
+                            <option value="">Selecione</option>
+                            <option>Normal</option>
+                            <option>Alterada</option>
+                        </select>
+                        <p class="aviso" id="aviso-normal" hidden>Com o resultado "Normal", as mamas e as alterações ficam desmarcadas.</p>
+                    </div>
+
+                    <div>
+                        <span class="rotulo" id="rotulo-alteracoes">Alterações identificadas</span>
+                        <div class="opcoes" role="group" aria-labelledby="rotulo-alteracoes" id="alteracoes">
+                            <label><input type="checkbox" value="Desvio de mamilo"> Desvio de mamilo</label>
+                            <label><input type="checkbox" value="Lesão papilar"> Lesão papilar</label>
+                            <label><input type="checkbox" value="Abaulamento"> Abaulamento</label>
+                            <label><input type="checkbox" value="Retração de mamilo"> Retração de mamilo</label>
+                            <label><input type="checkbox" value="Nódulo palpável"> Nódulo palpável</label>
+                            <label><input type="checkbox" value="Linfonodos palpáveis"> Linfonodos palpáveis</label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="rotulo" for="descricao">Descrever e localizar alterações</label>
+                        <textarea id="descricao" maxlength="10000" placeholder="Ex.: nódulo de 1 cm no quadrante superior externo da mama direita"></textarea>
+                    </div>
+                </div>
+            </div>
+        </fieldset>
+    </div>
+
+    <!-- MODO CONSULTA: como fica em "Ver anamnese completa" -->
+    <div class="cartao" id="modo-consulta" hidden>
+        <div class="ficha-cab">
+            <strong>Ficha #42</strong>
+            <span>02/12/2026 às 14:30</span>
+            <span>Responsável: admin</span>
+        </div>
+        <section class="secao-leitura">
+            <h3>Exame Físico das Mamas</h3>
+            <div class="grade">
+                <div class="mapa somente-leitura" data-mapa-leitura></div>
+                <dl>
+                    <div><dt>Resultado do exame físico das mamas</dt><dd id="l-resultado"></dd></div>
+                    <div><dt>Alterações identificadas</dt><dd id="l-alteracoes"></dd></div>
+                    <div><dt>Descrever e localizar alterações</dt><dd id="l-descricao"></dd></div>
+                </dl>
+            </div>
+        </section>
+    </div>
+
+    <aside class="banco" aria-live="polite">
+        <h2>Como fica gravado em dados_clinicos</h2>
+        <pre id="json"></pre>
+    </aside>
+</div>
+
+<template id="desenho">
+    <svg class="torax" viewBox="0 0 240 250" role="img" aria-label="Desenho do tórax em vista frontal. A mama direita da paciente aparece à esquerda do desenho.">
+        <!-- pescoço -->
+        <path class="contorno" d="M98 6 C 99 26 94 36 76 41"/>
+        <path class="contorno" d="M142 6 C 141 26 146 36 164 41"/>
+        <!-- ombros e braços -->
+        <path class="contorno" d="M76 41 C 50 46 28 52 20 72 C 13 92 13 130 17 172"/>
+        <path class="contorno" d="M164 41 C 190 46 212 52 220 72 C 227 92 227 130 223 172"/>
+        <!-- clavículas -->
+        <path class="contorno" d="M60 58 C 78 62 96 60 110 55" opacity=".55"/>
+        <path class="contorno" d="M180 58 C 162 62 144 60 130 55" opacity=".55"/>
+        <!-- laterais do tronco -->
+        <path class="contorno" d="M34 98 C 33 142 38 196 46 248"/>
+        <path class="contorno" d="M206 98 C 207 142 202 196 194 248"/>
+        <!-- umbigo -->
+        <circle cx="120" cy="226" r="2.2" fill="#1B1B18"/>
+
+        <!-- mama direita da paciente (lado esquerdo de quem olha) -->
+        <g class="mama" data-mama="right">
+            <ellipse class="area" cx="76" cy="140" rx="40" ry="35"/>
+            <path class="contorno" d="M38 112 C 39 160 66 176 90 168 C 104 163 112 150 114 134"/>
+            <path class="cruz" d="M76 127 V153 M63 140 H89"/>
+            <g class="lado-letra"><circle cx="76" cy="90" r="10"/><text x="76" y="90">D</text></g>
+        </g>
+        <!-- mama esquerda da paciente (lado direito de quem olha) -->
+        <g class="mama" data-mama="left">
+            <ellipse class="area" cx="164" cy="140" rx="40" ry="35"/>
+            <path class="contorno" d="M202 112 C 201 160 174 176 150 168 C 136 163 128 150 126 134"/>
+            <path class="cruz" d="M164 127 V153 M151 140 H177"/>
+            <g class="lado-letra"><circle cx="164" cy="90" r="10"/><text x="164" y="90">E</text></g>
+        </g>
+    </svg>
+    <div class="lados">
+        <label class="lado"><input type="checkbox" data-lado="right"><span>Mama direita<small>alterada</small></span></label>
+        <label class="lado"><input type="checkbox" data-lado="left"><span>Mama esquerda<small>alterada</small></span></label>
+    </div>
+</template>
+
+<script>
+const estado = {
+    exame_mamas_resultado: '',
+    right_mama_altered: false,
+    left_mama_altered: false,
+    alteracoes_exame_mamas: [],
+    descricao_alteracoes_mamas: '',
+};
+
+const montar = (alvo, somenteLeitura) => {
+    alvo.append(document.getElementById('desenho').content.cloneNode(true));
+    alvo.querySelectorAll('[data-lado]').forEach((caixa) => {
+        if (somenteLeitura) {
+            caixa.disabled = true;
+            caixa.closest('.lado').querySelector('small').dataset.leitura = '';
+        }
+    });
+    return alvo;
+};
+
+const edicao = montar(document.querySelector('[data-mapa]'), false);
+const leitura = montar(document.querySelector('[data-mapa-leitura]'), true);
+const resultado = document.getElementById('resultado');
+const alteracoes = document.getElementById('alteracoes');
+const descricao = document.getElementById('descricao');
+
+const desenhar = () => {
+    const normal = estado.exame_mamas_resultado === 'Normal';
+
+    for (const mapa of [edicao, leitura]) {
+        for (const lado of ['right', 'left']) {
+            const marcado = estado[`${lado}_mama_altered`];
+            mapa.querySelector(`.mama[data-mama="${lado}"]`).classList.toggle('alterada', marcado);
+            const caixa = mapa.querySelector(`[data-lado="${lado}"]`);
+            caixa.checked = marcado;
+            if (mapa === edicao) caixa.disabled = normal;
+            const legenda = caixa.closest('.lado').querySelector('small');
+            legenda.textContent = mapa === leitura ? (marcado ? 'alterada' : 'sem alteração') : 'alterada';
+        }
+    }
+    edicao.querySelector('.torax').classList.toggle('bloqueado', normal);
+
+    alteracoes.querySelectorAll('input').forEach((c) => {
+        c.disabled = normal;
+        c.checked = estado.alteracoes_exame_mamas.includes(c.value);
+    });
+    descricao.disabled = normal;
+    document.getElementById('aviso-normal').hidden = !normal;
+
+    const r = estado.exame_mamas_resultado;
+    const lRes = document.getElementById('l-resultado');
+    lRes.className = r ? '' : 'vazio';
+    lRes.innerHTML = r ? `<span class="selo ${r === 'Alterada' ? 'alterada' : 'normal'}">${r}</span>` : 'Não informado';
+    const lAlt = document.getElementById('l-alteracoes');
+    lAlt.className = estado.alteracoes_exame_mamas.length ? '' : 'vazio';
+    lAlt.textContent = estado.alteracoes_exame_mamas.join(', ') || 'Nenhuma';
+    const lDesc = document.getElementById('l-descricao');
+    lDesc.className = estado.descricao_alteracoes_mamas ? '' : 'vazio';
+    lDesc.textContent = estado.descricao_alteracoes_mamas || 'Não informado';
+
+    const json = JSON.stringify(estado, null, 2)
+        .replace(/"([^"]+)":/g, '"$1":')
+        .replace(/: true/g, ': <span class="verdadeiro">true</span>');
+    document.getElementById('json').innerHTML = json;
+};
+
+const marcarLado = (lado, valor) => {
+    if (estado.exame_mamas_resultado === 'Normal') return;
+    estado[`${lado}_mama_altered`] = valor;
+    if (valor) estado.exame_mamas_resultado = 'Alterada';
+    resultado.value = estado.exame_mamas_resultado;
+    desenhar();
+};
+
+edicao.querySelectorAll('[data-lado]').forEach((caixa) => {
+    caixa.addEventListener('change', () => marcarLado(caixa.dataset.lado, caixa.checked));
+});
+edicao.querySelectorAll('.mama').forEach((mama) => {
+    mama.addEventListener('click', () => {
+        const lado = mama.dataset.mama;
+        marcarLado(lado, !estado[`${lado}_mama_altered`]);
+    });
+});
+resultado.addEventListener('change', () => {
+    estado.exame_mamas_resultado = resultado.value;
+    if (resultado.value === 'Normal') {
+        estado.right_mama_altered = false;
+        estado.left_mama_altered = false;
+        estado.alteracoes_exame_mamas = [];
+        estado.descricao_alteracoes_mamas = '';
+        descricao.value = '';
+    }
+    desenhar();
+});
+alteracoes.addEventListener('change', () => {
+    estado.alteracoes_exame_mamas = [...alteracoes.querySelectorAll('input:checked')].map((c) => c.value);
+    desenhar();
+});
+descricao.addEventListener('input', () => {
+    estado.descricao_alteracoes_mamas = descricao.value;
+    desenhar();
+});
+
+document.querySelectorAll('[data-modo]').forEach((botao) => {
+    botao.addEventListener('click', () => {
+        document.querySelectorAll('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b === botao)));
+        document.getElementById('modo-edicao').hidden = botao.dataset.modo !== 'edicao';
+        document.getElementById('modo-consulta').hidden = botao.dataset.modo !== 'consulta';
+    });
+});
+
+// atalhos só para capturas: #exemplo marca a mama direita; #consulta abre o modo consulta
+if (location.hash.includes('exemplo')) {
+    estado.exame_mamas_resultado = 'Alterada';
+    estado.right_mama_altered = true;
+    estado.alteracoes_exame_mamas = ['Nódulo palpável', 'Retração de mamilo'];
+    estado.descricao_alteracoes_mamas = 'Nódulo de cerca de 1 cm no quadrante superior externo, móvel e indolor.';
+    resultado.value = 'Alterada';
+    descricao.value = estado.descricao_alteracoes_mamas;
+}
+if (location.hash.includes('consulta')) document.querySelector('[data-modo="consulta"]').click();
+desenhar();
+</script>
+</body>
+</html>

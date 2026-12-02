@@ -81,9 +81,11 @@ class CamposAnamnese
             'mamografia' => ['Já fez mamografia?', 'select'],
             'ano_mamografia' => ['Ano da mamografia', 'number'],
         ],
-        //exames fisicos
+        // exames fisicos
         'Exame Físico das Mamas' => [
             'exame_mamas_resultado' => ['Resultado do exame físico das mamas', 'select'],
+            'right_mama_altered' => ['Mama direita alterada', 'boolean'],
+            'left_mama_altered' => ['Mama esquerda alterada', 'boolean'],
             'alteracoes_exame_mamas' => ['Alterações identificadas', 'multiselect'],
             'descricao_alteracoes_mamas' => ['Descrever e localizar alterações', 'textarea'],
         ],
@@ -98,7 +100,7 @@ class CamposAnamnese
             'descricao_sinal_dst' => ['Descrever sinal de DST', 'textarea'],
             'observacoes_exame_especular' => ['Observações do exame especular', 'textarea'],
         ],
-        //outros
+        // outros
         'Antecedentes e cuidados de saúde' => [
             'antecedentes_pessoais' => ['Doenças prévias e atuais', 'textarea'],
             'cirurgias_internacoes' => ['Cirurgias, internações, traumas e transfusões', 'textarea'],
@@ -233,10 +235,12 @@ class CamposAnamnese
                 'ano_mamografia',
             ],
         ],
-        //exames fisicos
+        // exames fisicos
         'Exame Físico das Mamas' => [
             'Avaliação das mamas' => [
                 'exame_mamas_resultado',
+                'right_mama_altered',
+                'left_mama_altered',
                 'alteracoes_exame_mamas',
                 'descricao_alteracoes_mamas',
             ],
@@ -304,6 +308,8 @@ class CamposAnamnese
                 $tipo === 'time' => ['nullable', 'date_format:H:i'],
 
                 $tipo === 'multiselect' => ['nullable', 'array'],
+
+                $tipo === 'boolean' => ['nullable', 'boolean:strict'],
 
                 default => [
                     $obrigatorio ? 'required' : 'nullable',
