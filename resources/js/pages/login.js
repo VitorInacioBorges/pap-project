@@ -132,6 +132,69 @@ formulario.addEventListener('submit', (evento) => {
     });
 });
 
+const botaoAbrirRecuperar = document.getElementById('botao-abrir-recuperar');
+const modalRecuperar = document.getElementById('modal-recuperar-senha');
+const formRecuperar = document.getElementById('form-recuperar-senha');
+const campoRecuperarLogin = document.getElementById('campo-recuperar-login');
+const botaoFecharRecuperar = document.getElementById('botao-fechar-recuperar');
+const botaoEnviarRecuperacao = document.getElementById('botao-enviar-recuperacao');
+const mensagemRecuperar = document.getElementById('mensagem-recuperar');
+
+if (botaoAbrirRecuperar && modalRecuperar) {
+    botaoAbrirRecuperar.addEventListener('click', () => {
+        if (campoLogin.value.trim()) {
+            campoRecuperarLogin.value = campoLogin.value.trim();
+        }
+        if (mensagemRecuperar) {
+            mensagemRecuperar.hidden = true;
+            mensagemRecuperar.textContent = '';
+        }
+        modalRecuperar.showModal();
+        campoRecuperarLogin.focus();
+    });
+
+    botaoFecharRecuperar.addEventListener('click', () => {
+        modalRecuperar.close();
+    });
+
+    modalRecuperar.addEventListener('click', (evento) => {
+        if (evento.target === modalRecuperar) {
+            modalRecuperar.close();
+        }
+    });
+
+    formRecuperar.addEventListener('submit', (evento) => {
+        evento.preventDefault();
+        const login = campoRecuperarLogin.value.trim();
+        if (!login) {
+            mensagemRecuperar.className = 'rounded-lg bg-perigo/10 p-2.5 text-xs font-semibold text-perigo';
+            mensagemRecuperar.textContent = 'Informe seu e-mail ou identificador.';
+            mensagemRecuperar.hidden = false;
+            return;
+        }
+
+        desabilitarEnquanto(botaoEnviarRecuperacao, async () => {
+            try {
+                const resposta = await api('/recuperar-senha', {
+                    method: 'POST',
+                    body: { login },
+                });
+                mensagemRecuperar.className = 'rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs font-semibold text-emerald-800';
+                mensagemRecuperar.textContent = resposta.message ?? 'Nova senha temporária enviada com sucesso para o e-mail cadastrado.';
+                mensagemRecuperar.hidden = false;
+            } catch (erro) {
+                mensagemRecuperar.className = 'rounded-lg bg-perigo/10 p-2.5 text-xs font-semibold text-perigo';
+                if (erro instanceof ErroApi && erro.status === 429) {
+                    mensagemRecuperar.textContent = 'Muitas solicitações recentes. Aguarde um minuto antes de tentar novamente.';
+                } else {
+                    mensagemRecuperar.textContent = erro.message ?? 'Não foi possível solicitar a recuperação.';
+                }
+                mensagemRecuperar.hidden = false;
+            }
+        });
+    });
+}
+
 if (new URLSearchParams(window.location.search).get('motivo') === 'inativo') {
     mostrarMensagem('Seu acesso está desativado. Procure a administração do ambulatório.');
 }

@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Mail;
-use App\Models\User;
+
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -17,12 +17,10 @@ class senhaMail extends Mailable implements ShouldQueue
     /**
      * Create a new message instance.
      */
-    public function __construct( 
-        public String $identificador,
-        public String $senhaTemporaria
-    )
-    {}
-       
+    public function __construct(
+        public string $identificador,
+        public string $senhaTemporaria
+    ) {}
 
     /**
      * Get the message envelope.
@@ -41,9 +39,9 @@ class senhaMail extends Mailable implements ShouldQueue
     {
         return new Content(
             view: 'email.boasVindas',
-            with:[
+            with: [
                 'identificador' => $this->identificador,
-                'senha' => $this->senhaTemporaria
+                'senha' => $this->senhaTemporaria,
             ],
         );
     }

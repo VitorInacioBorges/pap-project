@@ -1,4 +1,6 @@
 import { api, desabilitarEnquanto, ErroValidacao, limparErros, mostrarErros, protegerPagina } from '../api';
+import { formatarTelefone, mascararTelefone } from '../telefone';
+import { confirmarReenvio, limparConfirmacaoReenvio } from '../confirmacao-reenvio';
 
 const usuario = await protegerPagina();
 
@@ -57,10 +59,29 @@ if (usuario) {
         linha.querySelectorAll('[data-campo="nascimento"]').forEach((el) => {
             el.textContent = formatarData(paciente.dados_pessoais?.data_nascimento);
         });
+        linha.querySelectorAll('[data-fichas]').forEach((link) => {
+            const quantidade = paciente.fichas_count ?? 0;
+            const texto = `${quantidade} ${quantidade === 1 ? 'ficha' : 'fichas'}`;
+            const spanTexto = link.querySelector('[data-fichas-texto]');
+            if (spanTexto) {
+                spanTexto.textContent = texto;
+            } else {
+                link.textContent = texto;
+            }
+            link.href = link.dataset.url.replace('__PACIENTE__', paciente.id_paciente);
+            if (!['medico', 'academico', 'admin'].includes(usuario.cargo)) link.removeAttribute('href');
+            link.setAttribute('aria-label', `${texto} de ${nomeDe(paciente)}`);
+        });
+        linha.querySelectorAll('[data-criar-ficha]').forEach((link) => {
+            link.href = link.dataset.url.replace('__PACIENTE__', paciente.id_paciente);
+            link.setAttribute('aria-label', `Criar ficha para ${nomeDe(paciente)}`);
+            link.hidden = !paciente.ativo || !['medico', 'academico', 'admin'].includes(usuario.cargo);
+        });
         const status = linha.querySelector('[data-campo="status"]');
         status.textContent = paciente.ativo ? 'Ativo' : 'Inativo';
         status.classList.add(...(paciente.ativo ? ['border-ativo', 'text-ativo'] : ['border-perigo', 'text-perigo']));
         const botao = linha.querySelector('[data-acao="menu"]');
+        botao.hidden = false;
         botao.setAttribute('aria-label', `Ações de ${nomeDe(paciente)}`);
         botao.addEventListener('click', () => abrirMenu(paciente, botao));
         return linha;
@@ -167,7 +188,20 @@ if (usuario) {
         fecharMenu(false);
         pacienteDoMenu = paciente;
         botaoDoMenu = botao;
-        menuAcoes.querySelector('[data-item="alternar"]').textContent = paciente.ativo ? 'Ocultar' : 'Reativar';
+        const itemEditar = menuAcoes.querySelector('[data-item="editar"]');
+        const itemReenviar = menuAcoes.querySelector('[data-item="reenviar"]');
+        const itemAlternar = menuAcoes.querySelector('[data-item="alternar"]');
+        const itemExcluir = menuAcoes.querySelector('[data-item="excluir"]');
+
+        if (itemEditar) itemEditar.hidden = usuario.cargo === 'academico';
+        if (itemReenviar) itemReenviar.hidden = false;
+        if (itemAlternar) {
+            itemAlternar.textContent = paciente.ativo ? 'Ocultar' : 'Reativar';
+            itemAlternar.hidden = ['medico', 'academico'].includes(usuario.cargo);
+        }
+        if (itemExcluir) {
+            itemExcluir.hidden = ['medico', 'academico'].includes(usuario.cargo);
+        }
         menuAcoes.hidden = false;
         const caixa = botao.getBoundingClientRect();
         const largura = menuAcoes.offsetWidth;
@@ -191,12 +225,26 @@ if (usuario) {
         }
     });
 
+    const reenviarSenhaDaLinha = async (paciente) => {
+        if (!paciente.ativo) {
+            avisar('Reative a paciente antes de reenviar a senha.');
+            return;
+        }
+        try {
+            const resposta = await api(`/pacientes/${paciente.id_paciente}/reenviar-senha`, { method: 'POST' });
+            avisar(resposta.message);
+        } catch (erro) {
+            avisar(erro.message);
+        }
+    };
+
     menuAcoes.addEventListener('click', (evento) => {
         const item = evento.target.closest('[data-item]')?.dataset.item;
         const paciente = pacienteDoMenu;
         if (!item || !paciente) return;
         fecharMenu(false);
         if (item === 'editar') abrirJanela(paciente);
+        if (item === 'reenviar') reenviarSenhaDaLinha(paciente);
         if (item === 'alternar') alternarStatus(paciente);
         if (item === 'excluir') pedirExclusao(paciente);
     });
@@ -237,30 +285,52 @@ if (usuario) {
         }
     };
 
+    const campoConfirmacao = $('confirmacao-nome');
+    const botaoExcluir = $('botao-confirmar-exclusao');
+    const erroConfirmacao = $('erro-confirmacao-nome');
+    const podeExcluir = () => Boolean(confirmar.dataset.nomeCompleto) && campoConfirmacao.value.trim() === confirmar.dataset.nomeCompleto;
+    campoConfirmacao.addEventListener('input', () => {
+        if (botaoExcluir.getAttribute('aria-busy') !== 'true') botaoExcluir.disabled = !podeExcluir();
+        erroConfirmacao.hidden = true;
+        campoConfirmacao.removeAttribute('aria-invalid');
+    });
+
     const pedirExclusao = (paciente) => {
         $('nome-exclusao').textContent = nomeDe(paciente);
         confirmar.dataset.id = paciente.id_paciente;
         confirmar.dataset.nome = nomeDe(paciente);
+        confirmar.dataset.nomeCompleto = paciente.dados_pessoais?.nome?.trim() || '';
+        campoConfirmacao.value = '';
+        botaoExcluir.disabled = true;
+        campoConfirmacao.removeAttribute('aria-invalid');
+        erroConfirmacao.textContent = 'Cadastre o nome completo da paciente antes de excluí-la.';
+        erroConfirmacao.hidden = Boolean(confirmar.dataset.nomeCompleto);
         confirmar.showModal();
+        campoConfirmacao.focus();
     };
 
     $('botao-confirmar-exclusao').addEventListener('click', (evento) =>
         desabilitarEnquanto(evento.currentTarget, async () => {
+            if (!podeExcluir()) return;
             try {
-                await api(`/pacientes/${confirmar.dataset.id}/excluir`, { method: 'POST' });
+                await api(`/pacientes/${confirmar.dataset.id}/excluir`, { method: 'POST', body: { confirmacao_nome: campoConfirmacao.value.trim() } });
                 confirmar.close();
                 avisar(`${confirmar.dataset.nome} foi excluída.`);
                 await recarregar();
             } catch (erro) {
-                confirmar.close();
-                avisar(erro.message);
+                erroConfirmacao.textContent = erro instanceof ErroValidacao ? (erro.erros.confirmacao_nome?.[0] || erro.message) : erro.message;
+                erroConfirmacao.hidden = false;
+                campoConfirmacao.setAttribute('aria-invalid', 'true');
+                campoConfirmacao.focus();
             }
-        }),
+        }).finally(() => { botaoExcluir.disabled = !podeExcluir(); }),
     );
 
     // ---------- Janela de cadastro e edição ----------
 
     const campoCpf = $('campo-cpf');
+    const campoTelefone = $('campo-dados-pessoais-telefone');
+    campoTelefone.addEventListener('input', () => mascararTelefone(campoTelefone));
     campoCpf.addEventListener('input', () => {
         const d = campoCpf.value.replace(/\D/g, '').slice(0, 11);
         const partes = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9)].filter(Boolean).join('.');
@@ -275,10 +345,15 @@ if (usuario) {
         limparErros(formulario);
         $('mensagem-janela').hidden = true;
         $('titulo-janela').textContent = paciente ? 'Editar Paciente' : 'Nova Paciente';
-        $('senha-obrigatoria').hidden = Boolean(paciente);
-        const campoSenha = $('campo-senha');
-        campoSenha.required = !paciente;
-        campoSenha.placeholder = paciente ? 'Deixe em branco para manter' : '••••••••';
+        const avisoSenhaAutomatica = $('aviso-senha-automatica');
+        if (avisoSenhaAutomatica) avisoSenhaAutomatica.hidden = Boolean(paciente);
+        $('reenvio-senha').hidden = !paciente;
+        $('sucesso-reenvio-senha').hidden = true;
+        limparConfirmacaoReenvio($('botao-reenviar-senha'), $('aviso-reenvio-senha'));
+        $('botao-reenviar-senha').disabled = !paciente?.ativo;
+        $('dica-reenvio-senha').textContent = paciente?.ativo
+            ? `Envia uma nova senha para ${paciente.email}. Os acessos anteriores serão encerrados.`
+            : 'Reative a paciente para reenviar a senha.';
 
         formulario.querySelectorAll('option[data-temporaria]').forEach((opcao) => opcao.remove());
 
@@ -289,9 +364,6 @@ if (usuario) {
                 let valor = chave ? dados[chave] : paciente[grupo];
                 if (campo.name === 'senha') valor = '';
                 if (campo.type === 'date' && valor) valor = String(valor).slice(0, 10);
-                if (['dados_pessoais.peso', 'dados_pessoais.altura', 'dados_pessoais.CA'].includes(campo.name) && valor != null) {
-                    valor = String(Number(valor)).replace('.', ',');
-                }
                 if (campo.tagName === 'SELECT' && valor && ![...campo.options].some((opcao) => opcao.value === valor)) {
                     // Valor de cadastro antigo fora da lista: mantido para não ser apagado sem aviso.
                     const antiga = new Option(`${valor} (valor antigo)`, valor);
@@ -300,6 +372,7 @@ if (usuario) {
                 }
                 campo.value = valor ?? '';
             }
+            campoTelefone.value = formatarTelefone(campoTelefone.value);
         }
 
         janela.showModal();
@@ -308,11 +381,37 @@ if (usuario) {
 
     $('botao-nova').addEventListener('click', () => abrirJanela());
 
+    $('botao-reenviar-senha').addEventListener('click', (evento) => {
+        const paciente = emEdicao;
+        if (!paciente?.ativo) return;
+        $('sucesso-reenvio-senha').hidden = true;
+        $('mensagem-janela').hidden = true;
+        if (!confirmarReenvio(evento.currentTarget, $('aviso-reenvio-senha'))) return;
+        desabilitarEnquanto(evento.currentTarget, async () => {
+            $('sucesso-reenvio-senha').hidden = true;
+            $('mensagem-janela').hidden = true;
+            try {
+                const resposta = await api(`/pacientes/${paciente.id_paciente}/reenviar-senha`, { method: 'POST' });
+                paciente.first_login = true;
+                if (emEdicao?.id_paciente !== paciente.id_paciente) return;
+                $('sucesso-reenvio-senha').textContent = resposta.message;
+                $('sucesso-reenvio-senha').hidden = false;
+            } catch (erro) {
+                if (emEdicao?.id_paciente !== paciente.id_paciente) return;
+                $('mensagem-janela').textContent = erro.message;
+                $('mensagem-janela').hidden = false;
+            }
+        });
+    });
+
+    $('cancelar-reenvio-senha').addEventListener('click', () => {
+        limparConfirmacaoReenvio($('botao-reenviar-senha'), $('aviso-reenvio-senha'));
+        $('botao-reenviar-senha').focus();
+    });
+
     document.querySelectorAll('dialog [data-fechar]').forEach((botao) => {
         botao.addEventListener('click', () => botao.closest('dialog').close());
     });
-
-    const NUMERICOS = ['peso', 'altura', 'CA'];
 
     const montarCorpo = () => {
         const corpo = { dados_pessoais: {} };
@@ -320,7 +419,6 @@ if (usuario) {
             const [grupo, chave] = campo.name.split('.');
             let valor = campo.value.trim();
             if (chave) {
-                if (NUMERICOS.includes(chave) && valor) valor = valor.replace(',', '.');
                 corpo.dados_pessoais[chave] = valor === '' ? null : valor;
             } else if (grupo === 'senha') {
                 if (campo.value !== '') corpo.senha = campo.value;
@@ -342,7 +440,6 @@ if (usuario) {
         if (!corpo.cpf) faltando.cpf = ['Informe o CPF.'];
         if (!corpo.dados_pessoais.data_nascimento) faltando['dados_pessoais.data_nascimento'] = ['Informe a data de nascimento.'];
         if (!corpo.email) faltando.email = ['Informe o e-mail.'];
-        if (!emEdicao && !corpo.senha) faltando.senha = ['Defina uma senha para o portal.'];
         if (Object.keys(faltando).length > 0) {
             mostrarErros(formulario, faltando);
             return;
@@ -356,7 +453,7 @@ if (usuario) {
                     await api('/pacientes', { method: 'POST', body: corpo });
                 }
                 janela.close();
-                avisar('Paciente salva.');
+                avisar(emEdicao ? 'Dados da paciente atualizados com sucesso.' : 'Paciente cadastrada com sucesso! A senha temporária foi enviada para o e-mail informado.');
                 await recarregar();
             } catch (erro) {
                 if (erro instanceof ErroValidacao) {
