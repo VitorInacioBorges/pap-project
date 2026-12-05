@@ -17,3 +17,4 @@ Route::view('/paciente', 'portal.index')->name('paciente');
 Route::view('/colaboradores', 'dashboard.colaboradores')->name('colaboradores');
 Route::view('/fichas', 'fichas.index')->name('fichas.busca');
 Route::view('/logs', 'logs.index')->name('logs.index');
+Route::view('/creditos', 'creditos')->name('creditos');
