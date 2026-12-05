@@ -18,6 +18,7 @@ export default defineConfig({
                 'resources/js/pages/colaboradores.js',
                 'resources/js/pages/logs.js',
                 'resources/js/pages/portal.js',
+                'resources/js/pages/creditos.js',
             ],
             refresh: true,
             fonts: [

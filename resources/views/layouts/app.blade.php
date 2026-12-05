@@ -77,7 +77,7 @@
             </button>
         </div>
 
-        <nav class="flex flex-1 flex-col items-start gap-1 px-6 pt-6" aria-label="Navegação principal">
+        <nav class="flex min-h-0 flex-1 flex-col items-start gap-1 overflow-y-auto px-6 py-6" aria-label="Navegação principal">
             @php
                 $itens = [
                     ['rota' => 'inicio', 'rotulo' => 'Início', 'cargos' => null],
@@ -86,6 +86,7 @@
                     ['rota' => 'colaboradores', 'rotulo' => 'Colaboradores', 'cargos' => 'admin'],
                     ['rota' => 'logs.index', 'rotulo' => 'Logs de Ações', 'cargos' => 'admin'],
                     ['rota' => 'configuracoes', 'rotulo' => 'Configurações', 'cargos' => null],
+                    ['rota' => 'creditos', 'rotulo' => 'Créditos', 'cargos' => null],
                 ];
             @endphp
 
@@ -94,14 +95,19 @@
                 <a href="{{ route($item['rota']) }}"
                    @if ($item['cargos']) data-so-cargos="{{ $item['cargos'] }}" hidden @endif
                    @if ($ativo) aria-current="page" @endif
-                   class="rounded-2xl px-4 py-3 font-heading text-xl font-bold text-white transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white
-                          {{ $ativo ? 'bg-pap' : 'hover:bg-pap/40' }}">
+                   @class([
+                       'shrink-0 rounded-2xl px-4 py-3 font-heading text-xl font-bold transition active:scale-[0.98] focus:outline-none focus-visible:ring-2',
+                       'mt-auto focus-visible:ring-pap-escuro' => $loop->last,
+                       ($ativo ? 'bg-pap-escuro text-white' : 'bg-white text-pap-escuro hover:bg-pap-fundo') => $loop->last,
+                       'text-white focus-visible:ring-white' => ! $loop->last,
+                       ($ativo ? 'bg-pap' : 'hover:bg-pap/40') => ! $loop->last,
+                   ])>
                     {{ $item['rotulo'] }}
                 </a>
             @endforeach
         </nav>
 
-        <div class="flex justify-center pb-10 sm:hidden">
+        <div class="flex shrink-0 justify-center pb-10 sm:hidden">
             <button type="button"
                     id="menu-fechar"
                     class="grid h-14 w-14 place-items-center rounded-full bg-white text-pap shadow transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-pap"
